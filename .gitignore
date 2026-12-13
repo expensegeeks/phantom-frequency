@@ -1,0 +1,14 @@
+# Local workspace and deployment settings
+.openai/
+.env
+.env.*
+!.env.example
+.DS_Store
+Thumbs.db
+
+# Local tooling and test output
+node_modules/
+coverage/
+.venv/
+__pycache__/
+*.pyc
