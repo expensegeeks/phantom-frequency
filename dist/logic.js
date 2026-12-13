@@ -1,0 +1,141 @@
+'use strict';
+const mapping=Object.freeze({
+ ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',KeyW:'forward',
+ Space:'jump',ArrowUp:'jump',KeyF:'snap',
+ KeyE:'read',Enter:'read',ArrowDown:'read',KeyC:'book',KeyB:'book'
+});
+function walkDirection(s,moves){
+ const left=moves.includes('left'),right=moves.includes('right');
+ if(left||right)return Number(right)-Number(left);
+ return moves.includes('forward')?s.face:0
+}
+function jump(s){
+ if(s.y||s.vy)return false;
+ s.vy=215;return true
+}
+const TAPES=[
+[
+['The night shift','At ten, June locked the lobby. She spent the next hour repairing the roof antenna. When she came back down, the lobby door was still locked, but a wet footprint marked the inside of the glass.','What makes the footprint suspicious?','It appeared inside a locked lobby.','June was repairing the antenna.','The door was open.'],
+['Weather report','The forecast promised clear skies, so Cal left his raincoat in the van. By the time he reached the tower, he could barely hear the broadcast over the drumming on the tin roof. His shirt was soaked.','What happened on the way to the tower?','It started raining.','Cal fell into the river.','The broadcast ended.'],
+['The second voice','I was alone in the booth. Before I could say the last line of the weather report, a voice on my headphones read it aloud. It even stumbled over the same town name I always get wrong.','What surprised the announcer?','Another voice read the line first.','The weather had changed.','The headphones were missing.']
+],[
+['Tape delay','The studio clock runs five minutes fast. The archive clock keeps perfect time. When the studio clock struck eleven, Rosa checked the archive clock and wrote down the time.','What time did Rosa write down?','10:55','11:05','11:00'],
+['The missing song','We played three tracks in a row. Blue Pines came after Last Ferry. Night Swim was the last song before the news. Nobody spoke between tracks.','Which track played second?','Blue Pines','Night Swim','Last Ferry'],
+['Cut to static','The storm knocked out the power just after the weather report. The backup generator took thirty seconds to start. The news theme began the moment power returned.','What happened immediately before the power failed?','The weather report finished.','The news theme began.','The generator started.']
+],[
+['A peculiar library','Someone has put the records away by the first letter of the album title. I found Mountain Lights between Lake Effect and Northbound. The whistling started when I reached the next shelf.','Which title belongs after Northbound?','Ocean Drive','Midnight Sun','Lake House'],
+['A message in chalk','On the shelf, a chalk arrow pointed to a stack of tapes. The label read, “Keep the newest recording on top.” Pat carefully followed the rule, stacking a tape from March, one from May and one from April, all from this year.','Which tape is in the middle?','April','March','May'],
+['The spare reel','All the tapes in the red box are blank. The blue box contains live concerts. A third box, green with a torn lid, holds only interviews. Someone needs a fresh tape to record tonight’s show.','Which box should they open?','Red','Blue','Green']
+],[
+['Last call','The caller whispered, “Read the first letter of each word.” Then the line went quiet. A moment later three words crawled across the screen. Silver. Old. Sun.','What message did the caller leave?','SOS','SOL','SUN'],
+['A ghost on the line','Every time the caller laughed, the needle on the meter jumped. When she whispered, it barely moved. The technician asked her to shout, and the needle swung all the way to the right.','What was the meter measuring?','How loud the caller was','How long she spoke','How far away she was'],
+['Lost and found','The note said, “Look for the place where a needle follows a groove, a black circle spins, and a voice from years ago comes back to life.”','What was the note describing?','A record player','A wall clock','A telephone']
+]];
+const names=['Echo','Jinx','Nova','Fizz','Pip','Lux'];
+const stations=['88.3','94.7','103.1'];
+const decks=['Studio','Archive'];
+const lift=450;
+const traits=id=>[id&1?'Two eyes':'One eye',id&2?'A crown':'Headphones',id&4?'Heart badge':'Star badge'];
+function shuffle(arr,r=Math.random){
+ const a=arr.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a
+}
+// A single reach in world units keeps timing consistent at all resolutions.
+const reach=63;
+function challengeHints(code,station){
+ return [
+  code&1?'Each side of its face has an eye.':'Its only pupil is right in the middle.',
+  code&2?'Its headgear belongs on a royal throne.':'It listens through its headgear.',
+  code&4?'Its badge has a pulse.':'Its badge has five points.',
+  ['Tune 6.4 MHz below 94.7 FM.','Tune halfway between 90.7 and 98.7 FM.','Tune 8.4 MHz above 94.7 FM.'][stations.indexOf(station)]
+ ]
+}
+function newCase(r=Math.random,hard=false){
+ const pick=arr=>arr[Math.floor(r()*arr.length)];
+ const codes=shuffle([0,1,2,3,4,5,6,7],r), target=Math.floor(r()*6), station=pick(stations);
+ const hints=hard?challengeHints(codes[target],station):[...traits(codes[target]),station+' FM'];
+ const tapes=[129,735,230,795].map((x,i)=>({x,deck:i>>1,question:pick(TAPES[i]),order:shuffle([0,1,2],r),hint:hints[i],solved:false}));
+ const ghosts=names.map((name,i)=>({name,code:codes[i],index:i,x:[250,500,810,75,380,655][i],deck:Math.floor(i/3),lo:[58,340,625][i%3],hi:[300,570,850][i%3],direction:i%2?1:-1,warning:0,delay:(hard ? .6 : 2.8)+r()*1.5,photo:false}));
+ return {ghosts,tapes,target,station,hard,time:hard?75:240,misses:0,errors:0,hits:0,dodges:0,charge:1,x:70,y:0,vy:0,deck:0,face:1,steps:0,moving:false,flash:0,cool:0,safe:1,orbs:[],elapsed:0,score:0}
+}
+const ready=s=>s.tapes.every(t=>t.solved);
+const clues=s=>s.tapes.filter(t=>t.solved).length;
+const shots=s=>s.ghosts.filter(g=>g.photo).length;
+function near(s){
+ if(Math.abs(s.x-lift)<49)return 'lift';
+ return s.tapes.find(t=>t.deck===s.deck && Math.abs(t.x-s.x)<55)
+}
+function targetInFrame(s,range=reach){
+ if(s.cool>0)return;
+ let closest;
+ for(const g of s.ghosts){
+  if(g.deck!==s.deck||g.photo)continue;
+  const dx=Math.abs(g.x-s.x);
+  if(dx<range){closest=g;range=dx}
+ }
+ return closest
+}
+function photograph(s,range=reach){
+ if(s.cool>0||shots(s)===6)return;
+ const g=targetInFrame(s,range);
+ s.cool=s.charge=g ? .85 : 1.4;s.flash=g ? .19 : 0;
+ if(g){
+  g.photo=true;g.warning=0;
+  s.orbs=s.orbs.filter(o=>o.source!==g.index);
+  s.score+=150;
+ }else s.misses++;
+ return g
+}
+function ride(s){
+ if(near(s)!=='lift')return false;
+ s.deck=1-s.deck;s.orbs=[];s.safe=1.5;
+ s.vy=0;s.y=0;
+ for(const g of s.ghosts)g.warning=0;
+ return true
+}
+function answer(s,t,i){
+ if(!s.time||t.solved||near(s)!==t)return;
+ if(i!==0){s.errors++;s.time=Math.max(0,s.time-10);return false}
+ t.solved=true;s.score+=250;return true
+}
+function completion(s){return ready(s)&&(!s.hard||shots(s)===6)}
+function result(s,win){
+ const timeBonus=win?Math.ceil(s.time)*10:0;
+ const accuracyBonus=win&&!s.errors&&!s.misses&&!s.hits?300:0;
+ return {timeBonus,accuracyBonus,total:s.score+timeBonus+accuracyBonus}
+}
+function tick(s,dt,move){
+ s.time=Math.max(0,s.time-dt);s.elapsed+=dt;s.cool=Math.max(0,s.cool-dt);s.flash=Math.max(0,s.flash-dt);s.safe=Math.max(0,s.safe-dt);
+ const prev=s.x;s.x=Math.max(24,Math.min(876,s.x+move*dt*112));s.moving=s.x!==prev;
+ if(move)s.face=move;
+ if(s.moving)s.steps+=dt*12;
+ s.vy-=dt*470;s.y=Math.max(0,s.y+s.vy*dt);if(!s.y)s.vy=0;
+ for(const g of s.ghosts){
+  if(g.deck!==s.deck||g.photo)continue;
+  g.x+=dt*g.direction*(25+g.index*2)*(s.hard?1.35:1);
+  if(g.x<g.lo||g.x>g.hi){g.direction*=-1;g.x=Math.max(g.lo,Math.min(g.hi,g.x))}
+  g.delay-=dt;
+  const distance=Math.abs(s.x-g.x);
+  if(g.warning>0){
+   g.warning=Math.max(0,g.warning-dt);
+   if(!g.warning){
+    if(distance>42&&distance<220){
+     s.orbs.push({x:g.x,dx:Math.sign(s.x-g.x)*(s.hard?107:82),source:g.index,life:3})
+    }
+    g.delay=s.hard?2.9:4.4
+   }
+  }else if(g.delay<=0&&distance<175&&distance>54&&!s.orbs.length&&!s.ghosts.some(h=>h.warning>0)){
+   g.warning=s.hard ? .62 : .9
+  }
+ }
+ let hit=false;
+ for(const o of s.orbs){
+  o.x+=o.dx*dt;o.life-=dt;
+  if(!o.dodged&&Math.abs(o.x-s.x)<10&&s.y>=16){
+   o.dodged=true;s.dodges++;
+  }
+  if(!s.safe&&Math.abs(o.x-s.x)<14&&s.y<16){s.hits++;s.safe=2;s.time=Math.max(0,s.time-8);hit=true;o.life=0}
+ }
+ s.orbs=s.orbs.filter(o=>o.life>0);return hit
+}
+function verdict(s,g,f){return s.time>0&&completion(s)&&g.photo&&s.target===g.index&&s.station===f}
+if(typeof module!=='undefined')module.exports={mapping,walkDirection,jump,reach,result,completion,answer,ride,targetInFrame,newCase,traits,ready,clues,shots,near,photograph,tick,verdict,stations,TAPES}

@@ -1,0 +1,158 @@
+const {test}=require('node:test'), assert=require('node:assert/strict');
+const {newCase,traits,ready,clues,shots,near,photograph,tick,verdict,stations,TAPES}=require('./dist/logic');
+let seed=444;function rand(){seed=(1664525*seed+1013904223)>>>0;return seed/4294967296}
+test('10,000 seeded cases each allow exactly one winning photo and station',()=>{
+ const seen=new Set(),banks=new Set();
+ for(let i=0;i<10000;i++){
+ const s=newCase(rand);
+ assert.equal(new Set(s.ghosts.map(g=>g.code)).size,6);
+ assert(!ready(s));assert.equal(shots(s),0);
+ const answers=s.ghosts.filter(g=>traits(g.code).every((v,j)=>s.tapes[j].hint===v));
+ assert.equal(answers.length,1);
+ const g=answers[0];assert.equal(s.tapes[3].hint,s.station+' FM');
+ seen.add(g.index+' '+s.station);
+ for(const t of s.tapes){assert.deepEqual(t.order.slice().sort(),[0,1,2]);banks.add(t.question[0]);t.solved=true}
+ assert.equal(clues(s),4);assert(!verdict(s,g,s.station));g.photo=true;assert(verdict(s,g,s.station));
+ s.tapes[2].solved=false;assert(!verdict(s,g,s.station));s.tapes[2].solved=true;
+ let victories=0;for(const q of s.ghosts){q.photo=true;for(const f of stations)if(verdict(s,q,f))victories++}
+ assert.equal(victories,1)
+ }
+ assert.equal(seen.size,18);assert.equal(banks.size,12)
+});
+test('all passages have 3 different answer choices',()=>{
+ for(const q of TAPES.flat()){assert.equal(q.length,6);assert.equal(new Set(q.slice(3)).size,3)}
+});
+test('floor changes, tape positions, and movement bounds',()=>{
+ const s=newCase(rand);
+ for(const t of s.tapes){s.deck=t.deck;s.x=t.x;assert.equal(near(s),t);s.deck=1-s.deck;assert.notEqual(near(s),t);s.x=450;assert.equal(near(s),'lift')}
+ for(let i=0;i<100;i++)tick(s,.1,-1);assert.equal(s.x,24);
+ for(let i=0;i<100;i++)tick(s,.1,1);assert.equal(s.x,876)
+});
+test('camera respects range, floor, charge and duplicate scores',()=>{
+ const s=newCase(rand);assert(!photograph(s,55));assert.equal(shots(s),0);
+ s.x=250;assert(!photograph(s,90));
+ for(let i=0;i<15;i++)tick(s,.1,0);
+ s.orbs=[{source:0},{source:1}];assert.equal(photograph(s,90).index,0);assert.deepEqual(s.orbs,[{source:1}]);assert.equal(shots(s),1);
+ s.cool=0;assert(!photograph(s,90));assert.equal(s.score,150)
+});
+test('static, jump immunity, and timer expiry',()=>{
+ const s=newCase(rand);s.safe=0;s.orbs=[{x:s.x,dx:0,life:2}];assert(tick(s,.05,0));assert.equal(s.time,231.95);
+ s.safe=0;s.vy=215;for(let i=0;i<4;i++) tick(s,.05,0);assert(s.y>16);s.orbs=[{x:s.x,dx:0,life:.01}];assert(!tick(s,.05,0));
+ for(let i=0;i<20;i++)tick(s,.05,0);assert.equal(s.y,0);s.time=.03;tick(s,.1,0);assert.equal(s.time,0)
+});
+test('a moving player can catch each ghost at phone targeting distance',()=>{
+ for(let i=0;i<100;i++){
+ const s=newCase(rand);
+ for(const d of [0,1]){
+ s.deck=d;s.x=24;s.orbs=[];
+ for(let j=0;j<600;j++){
+ tick(s,1/60,1);
+ if(s.ghosts.some(g=>g.deck===s.deck&&!g.photo&&Math.abs(g.x-s.x)<53))photograph(s,53)
+ }
+ }
+ assert(s.time>0);assert.equal(shots(s),6)
+ }
+})
+const {reach,result,completion,answer,ride,targetInFrame}=require('./dist/logic');
+test('recharging removes focus, nearest reticle is the only photo, a miss costs longer',()=>{
+ const s=newCase(rand);s.x=320;s.ghosts[0].x=292;s.ghosts[1].x=342;
+ const focus=targetInFrame(s);
+ assert.equal(focus,s.ghosts[1]);assert.equal(photograph(s),focus);assert.equal(shots(s),1);
+ assert(!targetInFrame(s));const quick=s.cool;
+ s.cool=0;s.x=600;assert(!photograph(s));assert.equal(s.misses,1);assert(s.cool>quick);
+ assert(!result(s,true).accuracyBonus)
+});
+test('camera timing independent of viewport, spam misses, deliberate shots succeed',()=>{
+ const run=(precise)=>{
+ const s=newCase(()=>.5)
+ for(const d of [0,1]){
+  s.deck=d;s.orbs=[];s.x=24;
+  for(let i=0;i<540;i++){
+   tick(s,1/60,1);
+   if(!precise||targetInFrame(s))photograph(s)
+  }
+ }
+ return s};
+ const clean=run(true),spam=run(false);
+ assert.equal(shots(clean),6);assert.equal(clean.misses,0);
+ assert(shots(spam)<shots(clean));assert(spam.misses>0)
+});
+test('warning precedes an attack, lift clears danger, wrong floor cannot answer',()=>{
+ const s=newCase(rand);s.x=125;s.ghosts[0].delay=0;
+ tick(s,.01,0);assert(s.ghosts[0].warning>0);assert(!s.orbs.length);assert(!ride(s));
+ for(let i=0;i<60;i++)tick(s,1/60,0);assert(s.orbs.length);
+ s.x=450;assert(ride(s));assert.equal(s.deck,1);assert(!s.orbs.length);assert(s.ghosts.every(g=>g.warning===0));
+ s.x=140;assert.equal(answer(s,s.tapes[0],0),undefined);assert(!clues(s))
+});
+test('failed answer, retry, duplicate protection and expiry',()=>{
+ const s=newCase(rand);const t=s.tapes[0];s.x=t.x;
+ assert.equal(answer(s,t,1),false);assert.equal(s.time,230);assert.equal(s.errors,1);
+ assert(answer(s,t,0));assert(!answer(s,t,0));assert.equal(s.score,250);
+ s.x=s.tapes[1].x;s.time=4;assert.equal(answer(s,s.tapes[1],2),false);assert.equal(s.time,0);assert(!answer(s,s.tapes[1],0));
+ assert.equal(result(s,false).total,250);
+ const clean=newCase(rand);assert.equal(clean.time,240);assert.equal(clean.errors+clean.score+shots(clean)+clues(clean),0)
+});
+test('Night Shift clues uniquely decode the target in 10,000 cases and require six photos',()=>{
+ for(let i=0;i<10000;i++){
+  const s=newCase(rand,true);assert.equal(s.time,75);
+  for(let t of s.tapes)t.solved=true;
+  const [eye,head,badge,radio]=s.tapes.map(t=>t.hint);
+  const expected=Number(eye.includes('Each'))+2*head.includes('royal')+4*badge.includes('pulse');
+  const station=radio.includes('below')?(94.7-6.4).toFixed(1):radio.includes('above')?(94.7+8.4).toFixed(1):((90.7+98.7)/2).toFixed(1);
+  const chosen=s.ghosts.find(g=>g.code===expected);assert(chosen);chosen.photo=true;
+  assert(!completion(s));assert(!verdict(s,chosen,station));
+  for(const g of s.ghosts)g.photo=true;
+  assert(completion(s));assert(verdict(s,chosen,station));
+  assert(!verdict(s,chosen,stations.find(f=>f!==station)));
+  assert(!verdict(s,s.ghosts.find(g=>g!==chosen),station));
+  s.time=0;assert(!verdict(s,chosen,station))
+ }
+});
+test('bonus requires a win with no mistakes and never applies to a loss',()=>{
+ const s=newCase(rand);s.score=1900;s.time=15.1;
+ assert.equal(result(s,true).total,2360);assert.equal(result(s,false).total,1900);
+ for(const kind of ['errors','hits','misses'])assert.equal(result({...s,[kind]:1},true).total,2060)
+});
+test('timeout occurs even after all threats are cleared',()=>{
+ const s=newCase(rand,true);s.ghosts.forEach(g=>g.photo=true);
+ for(let i=0;i<4501;i++)tick(s,1/60,0);assert.equal(s.time,0);
+ assert.equal(s.hits,0);assert.equal(s.orbs.length,0)
+})
+test('same intended movement and photo sequence on desktop and phone',()=>{
+ const runs=[148,390,844].map(width=>{
+  const s=newCase(()=>.4),timeline=[];
+  for(let i=0;i<540;i++){
+   tick(s,1/60,1);
+   const g=targetInFrame(s);
+   if(g){
+    const cameraX=Math.round(Math.max(0,Math.min(s.x-width/2,900-width)));
+    assert(g.x-cameraX>=0&&g.x-cameraX<width);
+    timeline.push([i,photograph(s).name])
+   }
+  }
+  return timeline
+ });
+ assert.equal(runs[0].length,3);assert.deepEqual(runs[0],runs[1]);assert.deepEqual(runs[1],runs[2])
+})
+const {mapping,walkDirection,jump}=require('./dist/logic');
+test('W walks forward, Space jumps while walking, F takes photos',()=>{
+ const s=newCase(rand);
+ const step=(...codes)=>tick(s,1/60,walkDirection(s,codes.map(k=>mapping[k])));
+ assert.equal(mapping.KeyW,'forward');assert.equal(mapping.Space,'jump');assert.equal(mapping.KeyF,'snap');
+ const start=s.x;step('KeyW');assert(s.x>start);assert.equal(s.y,0);
+ const x=s.x;assert(jump(s));step('KeyW','Space');assert(s.y>0&&s.x>x);
+ assert(!jump(s));assert.equal(s.cool,0);assert.equal(s.misses,0);
+ for(let i=0;i<60;i++)step('KeyW');
+ assert.equal(s.y,0);assert(photograph(s));assert.equal(shots(s),1);
+});
+test('W follows turns, stops on release, and cannot double movement speed',()=>{
+ const s=newCase(rand);
+ assert.equal(walkDirection(s,[]),0);
+ for(const k of ['KeyA','ArrowLeft','KeyD','ArrowRight']){
+  const expected=k==='KeyA'||k==='ArrowLeft'?-1:1;
+  const dir=walkDirection(s,[mapping.KeyW,mapping[k]]);
+  assert.equal(dir,expected);tick(s,.05,dir);
+  assert.equal(walkDirection(s,[mapping.KeyW]),expected)
+ }
+ assert.equal(walkDirection(s,['left','right','forward']),0);
+});
