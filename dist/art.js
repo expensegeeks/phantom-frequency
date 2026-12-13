@@ -63,7 +63,7 @@ function logo(){
  line('FREQUENCY',62,4,5,['#fff782','#ffce35','#ff9822','#ff6836','#b42e40','#601b43'])
 }
 const colors=[['#92fff7','#44dbe9','#2691d9'],['#ffacd9','#ed6dc4','#a13e9b'],['#daabff','#ac77ff','#6e52dc'],['#ceff99','#74e89b','#23a999'],['#ffdfa6','#ff9667','#e35961'],['#a2d5ff','#6c9afd','#5652d6']];
-function ghost(c,id,code,x,y,size,phase=0,title=false){
+function ghost(c,id,code,x,y,size,phase=0){
  c.save();c.translate(Math.round(x),Math.round(y));c.scale(size,size);
  const [a,b,d]=colors[id],r=(color,...q)=>box(c,color,...q);
  const body=(col,k)=>{r(col,-6-k,-8-k,12+2*k,15+2*k);r(col,-8-k,-6-k,16+2*k,14+2*k);r(col,-4-k,-9-k,8+2*k,2+k);
@@ -71,7 +71,7 @@ function ghost(c,id,code,x,y,size,phase=0,title=false){
  body(dark,1);body(d,0);
  r(b,-8,-5,15,11);r(b,-6,-7,12,12);r(a,-7,-5,13,9);r(a,-5,-8,10,12);r(a,-3,-9,6,2);
  for(const j of [-1,1]){
- const x=j*8-2,dy=title?4:3+(j===1?phase:1-phase);
+ const x=j*8-2,dy=3+(j===1?phase:1-phase);
  r(dark,x,dy,4,4);r(b,x+1,dy+1,2,2);r(a,x+1,dy+1,2,1)
  }
  r('#ffffff',-5,-6,4,1);r('#ffffff',-6,-5,2,2);
@@ -85,17 +85,10 @@ function ghost(c,id,code,x,y,size,phase=0,title=false){
  if(code&1){for(const ex of [-4,2]){r(dark,ex,-3,2,4);r('#fff',ex,-3,1,1)}}
  else {r('white',-4,-4,8,5);r(dark,-2,-4,4,5);r('white',-1,-3,1,1)}
  r(dark,-2,2,4,1);r(dark,-1,3,2,1);
- if(title){r('#f47997',-6,1,2,1);r('#f47997',4,1,2,1)}
- else{
  r(dark,-3,4,6,5);r(dark,-4,5,8,2);
  if(code&4){r('#ff5464',-3,5,2,2);r('#ff5464',1,5,2,2);r('#ff5464',-2,6,4,2);r('#ff5464',-1,7,2,2)}
  else {r('#fff267',-3,6,6,1);r('#fff267',-1,4,2,4);r(gold,-2,7,1,2);r(gold,1,7,1,2)}
- }
  c.restore()
-}
-function mascot(t){
- const c=$('mascot').getContext('2d');c.clearRect(0,0,124,36);ghost(c,0,1,62,18,1.45,Math.floor(t*2)%2,true);
- for(let j of [-1,1])for(let i=0;i<11;i++){const h=Math.round((.78+.22*Math.sin(i+t*5))*[3,6,10,7,4,6,3,2,1,1,1][i]);box(c,i<7?'#5ef9fb':'#32bde7',61+j*(22+3*i),17-h,2,h*2)}
 }
 function portrait(g){
  const k=document.createElement('canvas');k.width=k.height=120;

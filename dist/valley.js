@@ -367,4 +367,4 @@ const valley=(()=>{
  }
  return {frame}
 })();
-function night(t){valley.frame(reduce?0:t);mascot(t);lookout(t)}
+function night(t){valley.frame(reduce?0:t);lookout(t)}
