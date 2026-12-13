@@ -156,3 +156,57 @@ test('W follows turns, stops on release, and cannot double movement speed',()=>{
  }
  assert.equal(walkDirection(s,['left','right','forward']),0);
 });
+
+const {tapGoal,approach,cameraX,ghostHeight}=require('./dist/logic');
+function followTap(s,goal){
+ for(let i=0;i<900;i++){
+  const dir=approach(s,goal);
+  if(!dir)return;
+  tick(s,1/90,dir)
+ }
+ assert.fail('Destination never reached')
+}
+test('Floor taps use the scrolling camera and stop at the chosen spot',()=>{
+ const s=newCase(rand);
+ for(const width of [148,266,680,900]){
+  s.x=470;
+  const x=cameraX(s,width)+width*.7;
+  const goal=tapGoal(s,width,width*.7,190);
+  assert.equal(goal.kind,'walk');
+  followTap(s,goal);assert(Math.abs(s.x-x)<=1);
+ }
+});
+test('Map taps reach the center lift and clamp to the walls',()=>{
+ for(const width of [148,660]){
+  const s=newCase(rand),bar=Math.min(width-28,235);
+  for(const [offset,dest] of [[-.5,24],[.5,876],[0,450]]){
+   const goal=tapGoal(s,width,width/2+offset*bar,208);
+   followTap(s,goal);assert(Math.abs(s.x-dest)<=1)
+  }
+  assert.equal(near(s),'lift')
+ }
+});
+test('Tapping tapes and their repositioned prompts selects the correct clue',()=>{
+ const s=newCase(rand);
+ for(const tape of s.tapes){
+  s.deck=tape.deck;s.x=tape.x-60;
+  const cam=cameraX(s,148),goal=tapGoal(s,148,tape.x-cam,94);
+  assert.equal(goal.kind,'read');followTap(s,goal);
+  assert.equal(near(s),tape);
+  assert.deepEqual(tapGoal(s,148,99,74),goal)
+ }
+});
+test('A distant lift tap reaches the lift and enables a floor change',()=>{
+ const s=newCase(rand),goal=tapGoal(s,680,450,45);
+ assert.equal(goal.kind,'read');followTap(s,goal);
+ assert.equal(near(s),'lift');assert(require('./dist/logic').ride(s));assert.equal(s.deck,1)
+});
+test('Tapping a moving ghost follows it to camera range without a missed shot',()=>{
+ for(const hard of [true,false]){
+  const s=newCase(rand,hard),g=s.ghosts[0];
+  const goal=tapGoal(s,680,g.x,ghostHeight(s,g));
+  assert.equal(goal.ghost,g);followTap(s,goal);
+  assert.equal(photograph(s),g);assert.equal(s.misses,0);
+  assert.equal(tapGoal(s,680,g.x,ghostHeight(s,g)).kind,'walk')
+ }
+});

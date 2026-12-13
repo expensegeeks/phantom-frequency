@@ -321,3 +321,44 @@ header,footer{padding-inline:max(12px,env(safe-area-inset-left)) max(12px,env(sa
  [data-view=quiz] .passage{font-size:15px}
  .result canvas{width:50px}
 }
+
+/* Keep navigation on the scene and actions within thumb reach. */
+#app{-webkit-tap-highlight-color:transparent;-webkit-user-select:none}
+#field{display:block;cursor:crosshair;-webkit-touch-callout:none}
+@media(pointer:coarse),(max-width:760px),(max-height:540px){
+ #app{height:100dvh}
+ #tools .square,header .square,.dialogTop .square{width:44px;height:44px}
+ #tools{right:max(14px,env(safe-area-inset-right));top:calc(12px + env(safe-area-inset-top))}
+ header{padding:8px max(9px,env(safe-area-inset-right)) 8px max(9px,env(safe-area-inset-left))}
+ #clock{position:static;transform:none;margin-left:auto}
+ .inventory{margin-left:auto}
+ footer .pad,footer kbd{display:none}
+ footer{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;
+ padding:12px max(13px,env(safe-area-inset-right)) calc(15px + env(safe-area-inset-bottom)) max(13px,env(safe-area-inset-left));
+ background:#091538;border-top:2px solid #365194}
+ footer button,footer button[data-action=book]{position:relative;inset:auto;width:100%;min-height:62px;
+ flex-direction:column;font-size:14px;gap:4px;padding:6px 1px 8px;letter-spacing:.02em}
+ footer button[data-action=book]>span{display:block}
+ footer button i{font-size:18px}
+ footer #snap i{color:#271937}
+ footer button.locked{outline-offset:2px}
+ #toast{top:14px;left:50%;max-width:91%;padding:9px 12px;font-size:14px}
+ dialog{max-height:calc(100dvh - 36px - env(safe-area-inset-top) - env(safe-area-inset-bottom));max-width:calc(100vw - 32px - env(safe-area-inset-left) - env(safe-area-inset-right))}
+ .sheet{touch-action:pan-y}
+}
+@media(max-width:365px){
+ header{gap:5px}header .gameTools{gap:7px}#clock{font-size:14px}
+ #place{font-size:11px}.inventory{font-size:11px;gap:5px}
+ footer{gap:10px}footer button,footer button[data-action=book]{font-size:12px}
+}
+@media(max-width:340px){#location{display:none}#clock{margin-left:2px}}
+@media(max-height:540px) and (orientation:landscape){
+ header{padding-block:5px}
+ footer{padding-block:8px max(11px,env(safe-area-inset-bottom));grid-template-columns:repeat(4,minmax(0,160px))}
+ footer button,footer button[data-action=book]{min-height:44px;flex-direction:row;gap:7px;font-size:13px}
+ #toast{top:7px;padding:4px 9px;font-size:12px}
+}
+@media(hover:none){button:hover:not(:active):not(.held){translate:none;filter:none}}
+@media(max-width:440px){
+ #bookBtn .casePrefix{display:none}
+}

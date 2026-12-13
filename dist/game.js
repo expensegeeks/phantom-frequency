@@ -29,7 +29,10 @@ async function full(){
 }
 document.onfullscreenchange=()=>{$('full').innerHTML=icon(document.fullscreenElement?'exit':'full');$('full').setAttribute('aria-label',document.fullscreenElement?'Exit full screen':'Full screen')};
 $('full').onclick=full;if(!document.fullscreenEnabled)$('full').hidden=true;
-function clearHeld(){keys={};held.clear();document.querySelectorAll('.held').forEach(b=>b.classList.remove('held'))}
+const mobile=matchMedia('(pointer: coarse), (max-width: 760px), (max-height: 540px)');
+let finger=null;
+function cancelRoute(){finger=null;if(state)state.goal=null}
+function clearHeld(){cancelRoute();keys={};held.clear();document.querySelectorAll('.held').forEach(b=>b.classList.remove('held'))}
 function change(next){
  mode=next;clearHeld();
  if(dialog.open)dialog.close();
@@ -66,7 +69,7 @@ function panel(next,title,content,actions,back){
 function toast(msg,d=3){$('toast').textContent=msg;until=state.elapsed+d}
 function start(hard=false){
  audio();state=newCase(Math.random,hard);readout='';tune(330,494,660,880);play();hud();render(state,0);
- toast(hard?'Night Shift / 4 tapes, 6 photos, 75 seconds':'Walk to a gold tape and press Read.',5)
+ toast(hard?'Night Shift / 4 tapes, 6 photos, 75 seconds':mobile.matches?'Tap a tape to read. Tap the floor to move.':'Walk to a gold tape and press Read.',5)
 }
 $('start').onclick=()=>start();
 function challenge(){
@@ -75,13 +78,13 @@ function challenge(){
 function help(){
  audio();tone(550);
  const tip=(n,str)=>'<li><i>'+icon(n)+'</i><span>'+str+'</span></li>';
- const touch=matchMedia('(pointer:coarse), (max-width: 760px)').matches;
- const move=touch?'Use the arrows to move. Tap <strong>Jump</strong> to dodge pink static.':'Hold <strong>W</strong> to walk. Steer with <strong>A / D</strong> or <strong>← / →</strong>. Press <strong>Space</strong> to jump over pink static.';
+ const touch=mobile.matches;
+ const move=touch?'Tap to walk, hold either side to keep moving, or tap the map to travel. Swipe up or tap <strong>Jump</strong> to dodge pink static.':'Hold <strong>W</strong> to walk. Steer with <strong>A / D</strong> or <strong>← / →</strong>. Press <strong>Space</strong> to jump over pink static.';
  const goal=state?.hard?'You have 75 seconds to solve four tapes and photograph all six ghosts.':'You have four minutes to identify the ghost behind the broadcast.';
  panel('help','How to play','<p>'+goal+'</p><ul class="tips">'+
  tip('right',move+' Each hit costs 8 seconds.')+
- tip('tape','Find two tapes per floor. '+(touch?'Tap <strong>Read</strong> at a tape or <strong>Lift</strong> in the center.':'Press <strong>Enter</strong> at a tape or the center lift.')+' A wrong answer costs 10 seconds.')+
- tip('camera','When white corners frame a ghost, '+(touch?'tap <strong>Photo</strong>':'press <strong>F</strong>')+' to capture it and stop its static.')+
+ tip('tape','Find two tapes per floor. '+(touch?'Tap a tape or the center lift to walk over and use it.':'Press <strong>Enter</strong> at a tape or the center lift.')+' A wrong answer costs 10 seconds.')+
+ tip('camera',touch?'Tap a ghost to follow and photograph it, or tap <strong>Photo</strong> when white corners appear.':'When white corners frame a ghost, press <strong>F</strong> to capture it and stop its static.')+
  tip('book',(touch?'Tap the <strong>book</strong>':'Press <strong>C</strong>')+' to compare photos with the clues. Choose the ghost and its FM station. You get one guess.')+
  '</ul><p>Reading pauses the clock. '+(touch?'Tap the house to quit.':'Press <strong>Esc</strong> for the pause menu.')+'</p>',[[state?'Resume':'Start Game',state?play:start,'primary'],...(!state?[['Night Shift',challenge]]:[])],state?pause:home)
 }
@@ -210,8 +213,50 @@ function hud(){
  $('inspect').classList.toggle('locked',!!n&&!n.solved);
  if(s.elapsed>=until&&$('toast').textContent)$('toast').textContent=''
 }
+// Resolve taps against the scene at press time, before the camera scrolls.
+const field=$('field');
+field.onpointerdown=e=>{
+ if(mode!=='play'||finger||e.button!==0)return;
+ e.preventDefault();audio();field.setPointerCapture(e.pointerId);
+ const rect=field.getBoundingClientRect(),w=viewWidth();
+ const u=(e.clientX-rect.left)*w/rect.width,y=(e.clientY-rect.top)*220/rect.height;
+ const goal=tapGoal(state,w,u,y);
+ finger={id:e.pointerId,x:e.clientX,y:e.clientY,start:performance.now(),goal,
+  side:e.clientX<rect.left+rect.width/2?-1:1,holdable:y<199};
+};
+field.onpointermove=e=>{
+ if(!finger||finger.id!==e.pointerId)return;
+ if(finger.y-e.clientY>32 && finger.y-e.clientY>Math.abs(e.clientX-finger.x)){
+  if(finger.holding)state.goal=null;
+  finger=null;act('jump');return
+ }
+ if(finger.holdable){
+  const r=field.getBoundingClientRect();
+  finger.side=e.clientX<r.left+r.width/2?-1:1
+ }
+};
+field.onpointerup=e=>{
+ if(!finger||finger.id!==e.pointerId||mode!=='play')return;
+ state.goal=finger.holding?null:finger.goal;finger=null;
+};
+field.onpointercancel=field.onlostpointercapture=e=>{
+ if(finger?.id===e.pointerId)cancelRoute()
+};
+field.oncontextmenu=e=>e.preventDefault();
+function arrive(){
+ const goal=state.goal;
+ if(!goal||approach(state,goal))return;
+ if(goal.kind==='photo'&&!goal.ghost.photo){
+  if(state.cool>0)return;
+  state.goal=null;snap()
+ }else{
+  state.goal=null;
+  if(goal.kind==='read')read()
+ }
+}
 function act(a){
  if(mode!=='play')return;audio();
+ if(a!=='jump')cancelRoute();
  if(a==='jump'&&jump(state)){tone(400);tone(600,.07,.055)}
  if(a==='snap')snap();if(a==='read')read();if(a==='book')book()
 }
@@ -257,6 +302,7 @@ document.addEventListener('keydown',e=>{
  if(e.code==='Escape'||e.code==='KeyP'){e.preventDefault();if(!e.repeat)pause();return}
  let a=mapping[e.code];if(!a)return;
  if(e.target.tagName==='BUTTON'&&e.target.matches(':focus-visible')&&e.code==='Enter'&&!e.repeat)return;
+ if(['left','right','forward'].includes(a))cancelRoute();
  e.preventDefault();keys[e.code]=a;if(!e.repeat)act(a)
 });
 document.addEventListener('keyup',e=>delete keys[e.code]);
@@ -276,21 +322,28 @@ function frame(now){
  const dt=Math.max(0,(now-last)/1000);last=now;
  if(!state){if(!skyFrame||(!reduce&&now-skyFrame>49)){night(now/1000);skyFrame=now}}
  else if(mode==='play'){
- const moves=[...Object.values(keys),...held.values()];const dir=walkDirection(state,moves);
+ const moves=[...Object.values(keys),...held.values()];const manual=walkDirection(state,moves);
+ if(manual)cancelRoute();
+ if(finger?.holdable&&now-finger.start>=235){
+  finger.holding=true;state.goal={kind:'walk',x:finger.side<0?24:876}
+ }
  if(dt>2){pause();requestAnimationFrame(frame);return}
  const wasAirborne=state.y>0;
  const prev=state.dodges,windup=state.ghosts.some(g=>g.warning>0);
  let hit=false;
  for(let remaining=dt;remaining>0&&state.time>0;remaining-=1/90){
+  const dir=state.goal?approach(state,state.goal):manual;
   if(tick(state,Math.min(1/90,remaining),dir))hit=true
  }
  if(wasAirborne&&!state.y){state.landedAt=state.elapsed;state.landedX=state.x;tone(96,.075,0,'triangle',.045)}
  if(hit){toast('Static hit!  -8 seconds',1.5);tone(123,.3,0,'sawtooth')}
  else if(prev!==state.dodges){toast('Dodged!',.8);tone(774,.09)}
  else if(!windup&&state.ghosts.some(g=>g.warning>0)){tone(195,.11);tone(175,.12,.13)}
- music();hud();render(state,state.elapsed);if(!state.time)finish(false,true)
+ if(state.time)arrive();
+ if(mode==='play')music();
+ hud();render(state,state.elapsed);if(!state.time)finish(false,true)
  }
  requestAnimationFrame(frame)
 }
-window.addEventListener('resize',()=>{skyFrame=0;if(state)render(state,state.elapsed)});
+window.addEventListener('resize',()=>{skyFrame=0;if(finger)cancelRoute();if(state)render(state,state.elapsed)});
 requestAnimationFrame(frame)

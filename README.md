@@ -24,7 +24,14 @@ Four tapes, six ghosts, one haunted radio station. Photograph the ghosts, decode
 | Toggle sound | M |
 | Toggle fullscreen on the home screen | F |
 
-Touch controls are available on screen. To leave a case, select the house icon or choose **Quit to Home Screen** from the pause menu. Quitting clears your clues and photos. The browser saves your best score for each mode.
+## Touch controls
+
+- Tap the scene to walk or hold either side to keep moving. Tap the mini-map for longer walks.
+- Tap a tape or the lift to walk over and use it. Tap a ghost to follow it and take a photo in range.
+- Swipe up to jump. The bottom bar also offers Jump, Read, Photo and the casebook.
+- Use Add to Home Screen in a supported mobile browser to launch the game in its own window.
+
+To leave a case, select the house icon or choose **Quit to Home Screen** from the pause menu. Quitting clears your clues and photos. The browser saves your best score for each mode.
 
 ## Scoring
 

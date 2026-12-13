@@ -139,3 +139,41 @@ function tick(s,dt,move){
 }
 function verdict(s,g,f){return s.time>0&&completion(s)&&g.photo&&s.target===g.index&&s.station===f}
 if(typeof module!=='undefined')module.exports={mapping,walkDirection,jump,reach,result,completion,answer,ride,targetInFrame,newCase,traits,ready,clues,shots,near,photograph,tick,verdict,stations,TAPES}
+
+// Use the same world coordinates for drawing and for pointer input.
+function cameraX(s,w){return Math.round(Math.max(0,Math.min(s.x-w/2,900-w)))}
+function mapWidth(w){return Math.min(w-28,235)}
+function ghostHeight(s,g){
+ const gap=Math.abs(g.x-s.x);
+ return 143+Math.round(9*Math.sin(s.elapsed*2.5+g.index)-Math.max(0,1-gap/55)*27)
+}
+function promptX(n,cam,w){
+ const pad=n==='lift'?33:49;
+ return Math.max(cam+pad,Math.min(cam+w-pad,n==='lift'?lift:n.x))
+}
+function tapGoal(s,w,u,y){
+ const cam=cameraX(s,w),x=u+cam,n=near(s),bar=mapWidth(w);
+ const walk=to=>({kind:'walk',x:Math.max(24,Math.min(876,to))});
+ if(y>=199 && Math.abs(u-w/2)<=bar/2+7)return walk(450+900*(u-w/2)/bar);
+ if(n && Math.abs(y-74)<=15 && Math.abs(x-promptX(n,cam,w))<=(n==='lift'?35:50))
+  return {kind:'read',x:n==='lift'?lift:n.x};
+ for(const t of s.tapes)if(t.deck===s.deck&&t!==n&&Math.abs(t.x-x)<=20&&y>=69&&y<=110)
+  return {kind:'read',x:t.x};
+ const ghost=s.ghosts.find(g=>g.deck===s.deck&&!g.photo&&Math.abs(g.x-x)<=23&&Math.abs(ghostHeight(s,g)-y)<=25);
+ if(ghost)return {kind:'photo',ghost};
+ if(Math.abs(x-lift)<=44&&y>=24&&y<=175)return {kind:'read',x:lift};
+ return walk(x)
+}
+function approach(s,goal){
+ if(goal.kind==='photo'){
+  if(goal.ghost.photo||goal.ghost.deck!==s.deck)return 0;
+  const delta=goal.ghost.x-s.x;
+  return Math.abs(delta)<reach?0:Math.sign(delta)
+ }
+ if(goal.kind==='read'){
+  const n=near(s);
+  if((n==='lift'?lift:n?.x)===goal.x)return 0
+ }
+ return Math.abs(goal.x-s.x)<=1?0:Math.sign(goal.x-s.x)
+}
+if(typeof module!=='undefined')Object.assign(module.exports,{tapGoal,approach,cameraX,ghostHeight});

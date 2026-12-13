@@ -129,10 +129,6 @@ function drawRoom(c,deck){
  }
  box(c,'#02083438',0,0,900,220);liftArt(c,deck);
 }
-function ghostHeight(s,g){
- const gap=Math.abs(g.x-s.x);
- return 143+Math.round(9*Math.sin(s.elapsed*2.5+g.index)-Math.max(0,1-gap/55)*27)
-}
 function develop(s,g){
  // Compose the shot in world space so neither the reticle nor the player can hide a clue.
  const image=document.createElement('canvas');image.width=image.height=120;
@@ -174,7 +170,7 @@ function footprints(c,s){
 function render(s,t){
  const k=$('field'),w=viewWidth(),scale=4;
  if(k.width!==w*scale||k.height!==220*scale){k.width=w*scale;k.height=220*scale}
- const c=k.getContext('2d'),cam=Math.round(Math.max(0,Math.min(s.x-w/2,900-w)));
+ const c=k.getContext('2d'),cam=cameraX(s,w);
  c.setTransform(scale,0,0,scale,-cam*scale,0);c.imageSmoothingEnabled=false;
  drawRoom(c,s.deck);
  const n=near(s);
@@ -207,19 +203,29 @@ function render(s,t){
  for(let i=1;i<4;i++)box(c,['','#ff539d','#e53290','#b72c84'][i],x-Math.sign(o.dx)*(6+i*4),181+i,3,5-i);
  box(c,'#fa3e85',x-5,178,10,10);box(c,'#fff',x-3,180,6,6);box(c,'#ff86c5',x-8,182,16,2)
  }
+ if(s.goal){
+  const dest=Math.round(s.goal.ghost?.x??s.goal.x);
+  const x=Math.max(cam+7,Math.min(cam+w-7,dest));
+  const color=s.goal.kind==='walk'?ice:gold;
+  for(let j=0;j<3;j++){
+   box(c,dark,x-6+j*2,187+j*2,13-j*4,4);
+   box(c,color,x-5+j*2,188+j*2,11-j*4,2)
+  }
+ }
  footprints(c,s);boy(c,s,t);captureBurst(c,s);
- if(n==='lift')label(c,'USE LIFT',Math.max(cam+33,Math.min(cam+w-33,lift)),74,ice,8);
+ if(n==='lift')label(c,'USE LIFT',promptX(n,cam,w),74,ice,8);
  else if(n){
-  const x=Math.round(Math.max(cam+49,Math.min(cam+w-49,n.x)));
+  const x=Math.round(promptX(n,cam,w));
   label(c,n.solved?'LOGGED':'READ TAPE',x+10,73,gold,8);
   c.save();c.translate(x-33,73);c.scale(.8,.8);cassette(c,0,0,n.solved);c.restore()
  }
  if(s.flash>0&&!reduce){c.globalAlpha=s.flash*1.2;box(c,'#d1fcff',cam,0,w,220);c.globalAlpha=1}
- const bar=Math.min(w-28,235),u=cam+(w-bar)/2;
+ const bar=mapWidth(w),u=cam+(w-bar)/2;
  box(c,'#030825dd',u-5,202,bar+10,13);box(c,'#40608a',u,208,bar,1);
  const px=x=>Math.round(u+bar*x/900);
  for(const o of s.tapes)if(o.deck===s.deck&&!o.solved)box(c,gold,px(o.x)-3,206,6,5);
  for(const g of s.ghosts)if(g.deck===s.deck&&!g.photo)box(c,colors[g.index][0],px(g.x)-1,207,3,3);
+ if(s.goal)box(c,ice,px(s.goal.ghost?.x??s.goal.x)-2,203,5,3);
  box(c,ice,px(lift)-2,204,4,9);box(c,'white',px(s.x)-2,205,4,7);box(c,'white',px(s.x)-4,204,8,2)
 }
 logo();
