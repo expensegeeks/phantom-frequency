@@ -36,7 +36,7 @@ test('camera respects range, floor, charge and duplicate scores',()=>{
  s.cool=0;assert(!photograph(s,90));assert.equal(s.score,150)
 });
 test('static, jump immunity, and timer expiry',()=>{
- const s=newCase(rand);s.safe=0;s.orbs=[{x:s.x,dx:0,life:2}];assert(tick(s,.05,0));assert.equal(s.time,231.95);
+ const s=newCase(rand);s.safe=0;s.orbs=[{x:s.x,dx:0,life:2}];assert(tick(s,.05,0));assert.equal(s.time,235.95);
  s.safe=0;s.vy=215;for(let i=0;i<4;i++) tick(s,.05,0);assert(s.y>16);s.orbs=[{x:s.x,dx:0,life:.01}];assert(!tick(s,.05,0));
  for(let i=0;i<20;i++)tick(s,.05,0);assert.equal(s.y,0);s.time=.03;tick(s,.1,0);assert.equal(s.time,0)
 });
@@ -80,13 +80,14 @@ test('camera timing independent of viewport, spam misses, deliberate shots succe
 test('warning precedes an attack, lift clears danger, wrong floor cannot answer',()=>{
  const s=newCase(rand);s.x=125;s.ghosts[0].delay=0;
  tick(s,.01,0);assert(s.ghosts[0].warning>0);assert(!s.orbs.length);assert(!ride(s));
- for(let i=0;i<60;i++)tick(s,1/60,0);assert(s.orbs.length);
+ for(let i=0;i<89;i++)tick(s,1/60,0);assert.equal(s.orbs.length,0);
+ tick(s,2/60,0);assert(s.orbs.length);
  s.x=450;assert(ride(s));assert.equal(s.deck,1);assert(!s.orbs.length);assert(s.ghosts.every(g=>g.warning===0));
  s.x=140;assert.equal(answer(s,s.tapes[0],0),undefined);assert(!clues(s))
 });
 test('failed answer, retry, duplicate protection and expiry',()=>{
  const s=newCase(rand);const t=s.tapes[0];s.x=t.x;
- assert.equal(answer(s,t,1),false);assert.equal(s.time,230);assert.equal(s.errors,1);
+ assert.equal(answer(s,t,1),false);assert.equal(s.time,235);assert.equal(s.errors,1);
  assert(answer(s,t,0));assert(!answer(s,t,0));assert.equal(s.score,250);
  s.x=s.tapes[1].x;s.time=4;assert.equal(answer(s,s.tapes[1],2),false);assert.equal(s.time,0);assert(!answer(s,s.tapes[1],0));
  assert.equal(result(s,false).total,250);
@@ -209,4 +210,39 @@ test('Tapping a moving ghost follows it to camera range without a missed shot',(
   assert.equal(photograph(s),g);assert.equal(s.misses,0);
   assert.equal(tapGoal(s,680,g.x,ghostHeight(s,g)).kind,'walk')
  }
+});
+
+const {submitGuess,rules}=require('./dist/logic');
+function finalCase(hard=false){
+ const s=newCase(rand,hard);
+ for(const t of s.tapes)t.solved=true;
+ for(const g of s.ghosts)g.photo=true;
+ return s
+}
+test('A wrong photo points to a mismatched clue, preserves evidence and allows a win',()=>{
+ const s=finalCase(),other=s.ghosts.find(g=>g.index!==s.target);
+ const clue=traits(other.code).findIndex((v,i)=>v!==s.tapes[i].hint);
+ assert.match(submitGuess(s,other,s.station),new RegExp('tape '+(clue+1)));
+ assert.equal(s.retries,0);assert.equal(shots(s),6);assert.equal(clues(s),4);
+ assert.equal(submitGuess(s,s.ghosts[s.target],s.station),'win');
+ assert.equal(result(s,true).accuracyBonus,0)
+});
+test('A wrong frequency gets one hint in Standard and no retry in Night Shift',()=>{
+ for(const hard of [false,true]){
+  const s=finalCase(hard),g=s.ghosts[s.target],wrong=stations.find(f=>f!==s.station);
+  if(!hard)assert.match(submitGuess(s,g,wrong),/tape 4/);
+  assert.equal(submitGuess(s,g,wrong),'loss')
+ }
+});
+test('Night Shift retains original attack timing, camera cooldown and penalties',()=>{
+ assert.deepEqual(rules(true),{hit:8,wrong:10,warning:.62,repeat:2.9,speed:107,miss:1.4,first:.6});
+ const s=newCase(rand,true);s.x=s.tapes[0].x;
+ answer(s,s.tapes[0],2);assert.equal(s.time,65);
+ s.safe=0;s.orbs=[{x:s.x,dx:0,life:2}];tick(s,.5,0);assert.equal(s.time,56.5)
+});
+test('Standard gives players six seconds to explore before any warning',()=>{
+ const s=newCase(()=>0);s.x=145;
+ for(let i=0;i<359;i++)tick(s,1/60,0);
+ assert(s.ghosts.every(g=>!g.warning));assert.equal(s.orbs.length,0);
+ s.x=24;assert(!photograph(s,1));assert.equal(s.cool,1.1)
 });

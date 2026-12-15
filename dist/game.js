@@ -80,12 +80,13 @@ function help(){
  const tip=(n,str)=>'<li><i>'+icon(n)+'</i><span>'+str+'</span></li>';
  const touch=mobile.matches;
  const move=touch?'Tap to walk, hold either side to keep moving, or tap the map to travel. Swipe up or tap <strong>Jump</strong> to dodge pink static.':'Hold <strong>W</strong> to walk. Steer with <strong>A / D</strong> or <strong>← / →</strong>. Press <strong>Space</strong> to jump over pink static.';
+ const costs=rules(state?.hard);
  const goal=state?.hard?'You have 75 seconds to solve four tapes and photograph all six ghosts.':'You have four minutes to identify the ghost behind the broadcast.';
  panel('help','How to play','<p>'+goal+'</p><ul class="tips">'+
- tip('right',move+' Each hit costs 8 seconds.')+
- tip('tape','Find two tapes per floor. '+(touch?'Tap a tape or the center lift to walk over and use it.':'Press <strong>Enter</strong> at a tape or the center lift.')+' A wrong answer costs 10 seconds.')+
+ tip('right',move+' Each hit costs '+costs.hit+' seconds.')+
+ tip('tape','Find two tapes per floor. '+(touch?'Tap a tape or the center lift to walk over and use it.':'Press <strong>Enter</strong> at a tape or the center lift.')+' A wrong answer costs '+costs.wrong+' seconds.')+
  tip('camera',touch?'Tap a ghost to follow and photograph it, or tap <strong>Photo</strong> when white corners appear.':'When white corners frame a ghost, press <strong>F</strong> to capture it and stop its static.')+
- tip('book',(touch?'Tap the <strong>book</strong>':'Press <strong>C</strong>')+' to compare photos with the clues. Choose the ghost and its FM station. You get one guess.')+
+ tip('book',(touch?'Tap the <strong>book</strong>':'Press <strong>C</strong>')+' to compare photos with the clues. Choose the ghost and its FM station. '+(state?.hard||state?.retries===0?'You get one guess.':'You get a second try with a hint.'))+
  '</ul><p>Reading pauses the clock. '+(touch?'Tap the house to quit.':'Press <strong>Esc</strong> for the pause menu.')+'</p>',[[state?'Resume':'Start Game',state?play:start,'primary'],...(!state?[['Night Shift',challenge]]:[])],state?pause:home)
 }
 $('how').onclick=help;
@@ -110,11 +111,15 @@ function objective(){
   if(!floor.length)return 'Use the center lift to reach the '+decks[1-state.deck]+'.';
   return 'Read the '+(floor[0].x<lift?'west':'east')+' tape in the '+decks[state.deck]+'.'
  }
- if(!shots(state)||!completion(state)){
+ if(state.hard){
+  if(completion(state))return 'Open the casebook and identify the ghost.';
   const g=state.ghosts.find(g=>!g.photo&&g.deck===state.deck);
   return !g?'Use the lift to find more ghosts.':'Photograph the ghost in the '+['west','center','east'][g.index%3]+' section.'
  }
- return shots(state)===6?'Open the casebook and identify the ghost.':'Check the casebook. Take more photos if none match.'
+ const target=state.ghosts[state.target];
+ if(target.photo)return 'Open the casebook and match your photos to the clues.';
+ if(target.deck!==state.deck)return 'Take the lift to the '+decks[target.deck]+' for the missing photo.';
+ return 'Look for the matching ghost in the '+['west','center','east'][target.index%3]+' section.'
 }
 function read(){
  const n=near(state);
@@ -132,7 +137,7 @@ function read(){
  if(ok===undefined)return;
  if(!ok){
  if(!state.time){finish(false,true);return}
- tone(135,.4);panel('retry','Signal lost','<p>That answer cost 10 seconds. Read the passage again for the detail you missed.</p>',[['Try again',read,'primary'],['Back to station',play]],play);return
+ tone(135,.4);panel('retry','Signal lost','<p>That answer cost '+rules(state.hard).wrong+' seconds. Read the passage again for the detail you missed.</p>',[['Try again',read,'primary'],['Back to station',play]],play);return
  }
  tune(440,554,660,880);
  panel('clue','Clue recovered','<h3>Clues found '+clues(state)+'/4</h3><p><strong>'+n.hint+'</strong></p><p>'+objective()+'</p>',[['Continue',()=>{play();guide()},'primary'],['Casebook',book]],play)
@@ -161,7 +166,7 @@ function evidence(){
 }
 function book(selected=null){
  const can=completion(state)&&shots(state)>0;
- panel('book','Casebook','<div class="notes">'+evidence()+'<p>'+(can?'Match a ghost to the first three clues.'+(shots(state)<6?' If none fit, photograph the missing ghosts.':''):objective())+'</p></div><div class="suspects"></div>',[['Back to station',play,'primary']],play);
+ panel('book','Casebook','<div class="notes">'+evidence()+'<p>'+(can?'Match a ghost to the first three clues.'+(!state.hard&&!state.ghosts[state.target].photo?' '+objective():''):objective())+'</p></div><div class="suspects"></div>',[['Back to station',play,'primary']],play);
  for(const g of state.ghosts){
  const el=btn(g.photo?g.name:'?',()=>choose(g));el.disabled=!g.photo||!can;
  if(g.photo)el.prepend(portrait(g));
@@ -178,7 +183,14 @@ function choose(g){
  panel('tune','Tune the radio','<div class="center"><h3>'+g.name+'</h3><span>'+traits(g.code).join(' · ')+'</span></div>'+evidence()+'<p>Which FM station should you tune to?</p><div class="radios"></div>',[['Back to casebook',review]],review);
  dialog.querySelector('.center').prepend(portrait(g));
  for(const f of stations)dialog.querySelector('.radios').append(btn(f,()=>{
- panel('confirm','Final guess','<p>Tune out <strong>'+g.name+'</strong> on <strong>'+f+' FM</strong>? You only get one guess.</p>',[['Lock in guess',()=>finish(verdict(state,g,f)),'primary'],['Review clues',review]],review)
+ const retry=state.retries>0;
+ panel('confirm',retry?'Check signal':'Final guess','<p>Tune out <strong>'+g.name+'</strong> on <strong>'+f+' FM</strong>? '+(retry?'You have one retry.':'This is your last guess.')+'</p>',[['Lock in guess',()=>{
+  const outcome=submitGuess(state,g,f);
+  if(outcome==='win'||outcome==='loss')return finish(outcome==='win');
+  if(outcome==='incomplete')return review();
+  tone(220,.15);
+  panel('retry','One more try','<p>'+outcome+'</p><p>You kept your photos and clues. You have one guess left.</p>',[['Review clues',review,'primary'],['Back to station',play]],review)
+ },'primary'],['Review clues',review]],review)
  }))
  dialog.querySelector('.radios button').focus({preventScroll:true})
 }
@@ -336,7 +348,7 @@ function frame(now){
   if(tick(state,Math.min(1/90,remaining),dir))hit=true
  }
  if(wasAirborne&&!state.y){state.landedAt=state.elapsed;state.landedX=state.x;tone(96,.075,0,'triangle',.045)}
- if(hit){toast('Static hit!  -8 seconds',1.5);tone(123,.3,0,'sawtooth')}
+ if(hit){toast('Static hit!  -'+rules(state.hard).hit+' seconds',1.5);tone(123,.3,0,'sawtooth')}
  else if(prev!==state.dodges){toast('Dodged!',.8);tone(774,.09)}
  else if(!windup&&state.ghosts.some(g=>g.warning>0)){tone(195,.11);tone(175,.12,.13)}
  if(state.time)arrive();

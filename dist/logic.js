@@ -41,6 +41,9 @@ function shuffle(arr,r=Math.random){
 }
 // A single reach in world units keeps timing consistent at all resolutions.
 const reach=63;
+const standardRules=Object.freeze({hit:4,wrong:5,warning:1.5,repeat:7,speed:65,miss:1.1,first:6});
+const nightRules=Object.freeze({hit:8,wrong:10,warning:.62,repeat:2.9,speed:107,miss:1.4,first:.6});
+const rules=hard=>hard?nightRules:standardRules;
 function challengeHints(code,station){
  return [
   code&1?'Each side of its face has an eye.':'Its only pupil is right in the middle.',
@@ -54,8 +57,8 @@ function newCase(r=Math.random,hard=false){
  const codes=shuffle([0,1,2,3,4,5,6,7],r), target=Math.floor(r()*6), station=pick(stations);
  const hints=hard?challengeHints(codes[target],station):[...traits(codes[target]),station+' FM'];
  const tapes=[129,735,230,795].map((x,i)=>({x,deck:i>>1,question:pick(TAPES[i]),order:shuffle([0,1,2],r),hint:hints[i],solved:false}));
- const ghosts=names.map((name,i)=>({name,code:codes[i],index:i,x:[250,500,810,75,380,655][i],deck:Math.floor(i/3),lo:[58,340,625][i%3],hi:[300,570,850][i%3],direction:i%2?1:-1,warning:0,delay:(hard ? .6 : 2.8)+r()*1.5,photo:false}));
- return {ghosts,tapes,target,station,hard,time:hard?75:240,misses:0,errors:0,hits:0,dodges:0,charge:1,x:70,y:0,vy:0,deck:0,face:1,steps:0,moving:false,flash:0,cool:0,safe:1,orbs:[],elapsed:0,score:0}
+ const ghosts=names.map((name,i)=>({name,code:codes[i],index:i,x:[250,500,810,75,380,655][i],deck:Math.floor(i/3),lo:[58,340,625][i%3],hi:[300,570,850][i%3],direction:i%2?1:-1,warning:0,delay:rules(hard).first+r()*1.5,photo:false}));
+ return {ghosts,tapes,target,station,hard,retries:hard?0:1,time:hard?75:240,misses:0,errors:0,hits:0,dodges:0,charge:1,x:70,y:0,vy:0,deck:0,face:1,steps:0,moving:false,flash:0,cool:0,safe:1,orbs:[],elapsed:0,score:0}
 }
 const ready=s=>s.tapes.every(t=>t.solved);
 const clues=s=>s.tapes.filter(t=>t.solved).length;
@@ -77,7 +80,7 @@ function targetInFrame(s,range=reach){
 function photograph(s,range=reach){
  if(s.cool>0||shots(s)===6)return;
  const g=targetInFrame(s,range);
- s.cool=s.charge=g ? .85 : 1.4;s.flash=g ? .19 : 0;
+ s.cool=s.charge=g ? .85 : rules(s.hard).miss;s.flash=g ? .19 : 0;
  if(g){
   g.photo=true;g.warning=0;
   s.orbs=s.orbs.filter(o=>o.source!==g.index);
@@ -94,7 +97,7 @@ function ride(s){
 }
 function answer(s,t,i){
  if(!s.time||t.solved||near(s)!==t)return;
- if(i!==0){s.errors++;s.time=Math.max(0,s.time-10);return false}
+ if(i!==0){s.errors++;s.time=Math.max(0,s.time-rules(s.hard).wrong);return false}
  t.solved=true;s.score+=250;return true
 }
 function completion(s){return ready(s)&&(!s.hard||shots(s)===6)}
@@ -119,12 +122,12 @@ function tick(s,dt,move){
    g.warning=Math.max(0,g.warning-dt);
    if(!g.warning){
     if(distance>42&&distance<220){
-     s.orbs.push({x:g.x,dx:Math.sign(s.x-g.x)*(s.hard?107:82),source:g.index,life:3})
+     s.orbs.push({x:g.x,dx:Math.sign(s.x-g.x)*rules(s.hard).speed,source:g.index,life:3})
     }
-    g.delay=s.hard?2.9:4.4
+    g.delay=rules(s.hard).repeat
    }
   }else if(g.delay<=0&&distance<175&&distance>54&&!s.orbs.length&&!s.ghosts.some(h=>h.warning>0)){
-   g.warning=s.hard ? .62 : .9
+   g.warning=rules(s.hard).warning
   }
  }
  let hit=false;
@@ -133,12 +136,21 @@ function tick(s,dt,move){
   if(!o.dodged&&Math.abs(o.x-s.x)<10&&s.y>=16){
    o.dodged=true;s.dodges++;
   }
-  if(!s.safe&&Math.abs(o.x-s.x)<14&&s.y<16){s.hits++;s.safe=2;s.time=Math.max(0,s.time-8);hit=true;o.life=0}
+  if(!s.safe&&Math.abs(o.x-s.x)<14&&s.y<16){s.hits++;s.safe=2;s.time=Math.max(0,s.time-rules(s.hard).hit);hit=true;o.life=0}
  }
  s.orbs=s.orbs.filter(o=>o.life>0);return hit
 }
 function verdict(s,g,f){return s.time>0&&completion(s)&&g.photo&&s.target===g.index&&s.station===f}
-if(typeof module!=='undefined')module.exports={mapping,walkDirection,jump,reach,result,completion,answer,ride,targetInFrame,newCase,traits,ready,clues,shots,near,photograph,tick,verdict,stations,TAPES}
+function submitGuess(s,g,f){
+ if(!s.time||!completion(s)||!g.photo)return 'incomplete';
+ if(verdict(s,g,f))return 'win';
+ if(!s.retries)return 'loss';
+ s.retries--;s.errors++;
+ if(s.target===g.index)return 'Check the FM station on tape 4.';
+ const mismatch=traits(g.code).findIndex((trait,i)=>trait!==s.tapes[i].hint);
+ return 'Check tape '+(mismatch+1)+'. Look for '+s.tapes[mismatch].hint.toLowerCase()+'.'
+}
+if(typeof module!=='undefined')module.exports={submitGuess,rules,mapping,walkDirection,jump,reach,result,completion,answer,ride,targetInFrame,newCase,traits,ready,clues,shots,near,photograph,tick,verdict,stations,TAPES}
 
 // Use the same world coordinates for drawing and for pointer input.
 function cameraX(s,w){return Math.round(Math.max(0,Math.min(s.x-w/2,900-w)))}

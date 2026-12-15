@@ -37,7 +37,7 @@ To leave a case, select the house icon or choose **Quit to Home Screen** from th
 
 Each solved tape earns 250 points and each unique photo earns 150. A win adds 10 points per remaining second, rounded up. Finish without wrong answers, missed photos or static hits for a 300-point bonus.
 
-Wrong answers cost 10 seconds and static hits cost 8. The clock stops while you read, review evidence or pause.
+In Standard, wrong tape answers cost 5 seconds and static hits cost 4. If your first radio guess misses, you keep your evidence and get a hint before your last try. Night Shift gives you one guess and charges 10 seconds per wrong answer and 8 per hit. The clock stops while you read, review evidence or pause.
 
 ## Run locally
 
