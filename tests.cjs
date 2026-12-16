@@ -270,3 +270,48 @@ test('Lift shortcut keeps tape interactions available',()=>{
  s.tapes[0].solved=s.tapes[1].solved=true;
  assert(liftAvailable(s,148));s.x=129;assert(!liftAvailable(s,680))
 });
+
+const {broadcasts,broadcastCase,nextStory,solvedCount,readWins}=require('./dist/logic');
+test('Twelve new recordings have distinct answers and independent short passages',()=>{
+ const tapes=broadcasts.flatMap(b=>b.tapes);
+ assert.equal(tapes.length,12);
+ assert.equal(new Set([...TAPES.flat(),...tapes].map(q=>q[0])).size,24);
+ for(const q of tapes){
+  assert.equal(q.length,6);assert.equal(new Set(q.slice(3)).size,3);
+  assert(q[1].length<220);assert(q[2].endsWith('?'))
+ }
+});
+test('All three stories preserve Standard gameplay and have a single solution',()=>{
+ for(let i=0;i<3;i++)for(let j=0;j<500;j++){
+  const s=broadcastCase(i,rand);
+  assert.equal(s.time,240);assert.equal(s.retries,1);assert.equal(s.hard,false);
+  assert.equal(s.episode,broadcasts[i]);
+  for(const k of [1,0,3,2]){
+   const t=s.tapes[k];assert.equal(t.question,broadcasts[i].tapes[k]);
+   if(s.deck!==t.deck){s.x=450;assert(ride(s))}
+   s.x=t.x;assert(answer(s,t,t.order[t.order.indexOf(0)]))
+  }
+  assert.equal(clues(s),4);
+  const candidates=s.ghosts.filter(g=>traits(g.code).every((v,k)=>s.tapes[k].hint===v));
+  assert.equal(candidates.length,1);
+  const g=candidates[0];s.x=g.x;s.deck=g.deck;assert.equal(photograph(s),g);
+  assert.equal(submitGuess(s,g,s.tapes[3].hint.split(' ')[0]),'win')
+ }
+});
+test('Out-of-order wins and replays skip solved stories and lead to Free play',()=>{
+ let mask=0;
+ for(const [i,count,next] of [[2,1,0],[2,1,0],[0,2,1],[1,3,3]]){
+  mask|=1<<i;assert.equal(solvedCount(mask),count);assert.equal(nextStory(mask),next)
+ }
+ const s=broadcastCase(nextStory(mask),rand);
+ assert.equal(s.episode,null);s.tapes.forEach((t,i)=>assert(TAPES[i].includes(t.question)))
+});
+test('Progress survives reloads and blocked or malformed storage falls back safely',()=>{
+ const previous=global.localStorage;
+ try{
+  for(const [value,want] of [['5',5],['7',7],['junk',0],['-1',0],['8',0],[null,0]]){
+   global.localStorage={getItem:key=>key==='phantomSolvedStories'?value:null};assert.equal(readWins(),want)
+  }
+  global.localStorage={getItem(){throw Error('blocked')}};assert.equal(readWins(),0)
+ }finally{if(previous===undefined)delete global.localStorage;else global.localStorage=previous}
+});

@@ -8,6 +8,8 @@ Four tapes, six ghosts, one haunted radio station. Photograph the ghosts, decode
 
 ## Play
 
+Start Game opens the first unsolved story. Solve The Last Train, The Moonlight Show and Light in the Fog in any order. Completed stories are saved on this browser. Choose **How to Play → Case files** to replay a story or jump straight to Free play with the original randomized tapes.
+
 **Standard** gives you four minutes to solve the four tapes, photograph the matching ghost and identify its station. **Night Shift** gives you 75 seconds to decode indirect clues, photograph all six ghosts and solve the dial puzzle. Choose Night Shift from How to Play or after a Standard case.
 
 | Action | Keyboard |

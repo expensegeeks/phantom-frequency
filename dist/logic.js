@@ -31,6 +31,44 @@ const TAPES=[
 ['A ghost on the line','Every time the caller laughed, the needle on the meter jumped. When she whispered, it barely moved. The technician asked her to shout, and the needle swung all the way to the right.','What was the meter measuring?','How loud the caller was','How long she spoke','How far away she was'],
 ['Lost and found','The note said, “Look for the place where a needle follows a groove, a black circle spins, and a voice from years ago comes back to life.”','What was the note describing?','A record player','A wall clock','A telephone']
 ]];
+// The four recordings can be found in any order. Each contains its own answer.
+const broadcasts=[
+ {title:'The Last Train',ending:'The phantom train whistles twice. A little voice says, “Thanks for the ride, Dad.” Then the platform falls quiet.',tapes:[
+ ['Platform nine','The last train left years ago. Tonight the studio microphone picked up a whistle, a rush of steam and a conductor calling “All aboard!”','What did the microphone pick up?','A train','A motorboat','A thunderstorm'],
+ ['Two tickets','The ticket window was shut. Under the glass lay two fresh tickets, one for an adult and one for a child. Both had the same destination printed in blue.','Who could travel together?','An adult and a child','Two adults','Three children'],
+ ['The station bell','A note beside the bell reads, “Ring once for arrivals and twice for departures.” The recording ends with two clear rings.','What was the train about to do?','Leave the station','Arrive at the station','Stay overnight'],
+ ['The lost scarf','A little girl on the recording says, “Dad, I left my scarf where we sat.” A porter found it on a wooden bench under the station clock.','Where did the porter find the scarf?','On the bench','Inside the ticket booth','On the train']
+ ]},
+ {title:'The Moonlight Show',ending:'The missing lullaby plays all the way through. Across the valley, a hundred bedside radios click off together.',tapes:[
+ ['The quiet request','A caller asks for a song to help her baby sleep. She says the drums on the last record woke him up.','Which song would suit her best?','A gentle lullaby','A drum solo','A loud march'],
+ ['The silent singer','The singer took a breath and began. The studio audience heard every word, but the radio audience heard nothing. The microphone switch was off.','Why was the radio silent?','The microphone was off','The singer forgot the words','The audience left'],
+ ['A familiar tune','Sam found a reel with no label. Before the first verse ended, he was singing every word. His mother used to sing it to him at bedtime.','How did Sam know the song?','His mother sang it to him','He read the label','He wrote it at work'],
+ ['The broken reel','The last line of the lullaby was missing. Jo found a loose strip of tape on the floor. She joined it to the end of the reel and pressed play. The final line rang out.','What was on the loose strip?','The end of the song','The weather report','An empty recording']
+ ]},
+ {title:'Light in the Fog',ending:'Three bells answer the broadcast. The mail boat pulls safely into port with a sack of letters for the night crew.',tapes:[
+ ['A call at sea','A voice crackled through the radio. “We have the mail on board, but the fog is so thick we cannot see the harbor.”','What blocked the crew’s view?','Fog','A stack of letters','A broken radio'],
+ ['The harbor signal','The captain keeps a card by the wheel. One bell means stop. Three bells mean the dock is clear. The crew heard three bells.','What did the signal mean?','The dock was clear','The boat had to stop','The radio was off'],
+ ['The old beacon','The keeper polished a huge glass lens at the top of the tower. When he switched on the lamp, a bright beam swept across the sea.','Where was the keeper working?','A lighthouse','A railway tunnel','A post office'],
+ ['Letters from home','Every envelope in the gray sack had the same return address. The letters came from the island school, and each one thanked the night crew for reading stories on the air.','Who sent the letters?','The island school','The harbor crew','The weather station']
+ ]}
+];
+function nextStory(mask){
+ const i=broadcasts.findIndex((story,index)=>!(mask&(1<<index)));
+ return i<0?broadcasts.length:i
+}
+function solvedCount(mask){return broadcasts.filter((story,index)=>mask&(1<<index)).length}
+function broadcastCase(index,r=Math.random){
+ const s=newCase(r);
+ s.episode=broadcasts[index]||null;
+ if(s.episode)s.tapes.forEach((t,i)=>{t.question=s.episode.tapes[i]});
+ return s
+}
+function readWins(){
+ try{
+  const value=Number(localStorage.getItem('phantomSolvedStories'));
+  return Number.isSafeInteger(value)&&value>0&&value<(1<<broadcasts.length)?value:0
+ }catch{return 0}
+}
 const names=['Echo','Jinx','Nova','Fizz','Pip','Lux'];
 const stations=['88.3','94.7','103.1'];
 const decks=['Studio','Archive'];
@@ -153,7 +191,7 @@ function submitGuess(s,g,f){
  const mismatch=traits(g.code).findIndex((trait,i)=>trait!==s.tapes[i].hint);
  return 'Check tape '+(mismatch+1)+'. Look for '+s.tapes[mismatch].hint.toLowerCase()+'.'
 }
-if(typeof module!=='undefined')module.exports={submitGuess,rules,mapping,walkDirection,jump,reach,result,completion,answer,ride,targetInFrame,newCase,traits,ready,clues,shots,near,photograph,tick,verdict,stations,TAPES}
+if(typeof module!=='undefined')module.exports={broadcasts,broadcastCase,nextStory,solvedCount,readWins,submitGuess,rules,mapping,walkDirection,jump,reach,result,completion,answer,ride,targetInFrame,newCase,traits,ready,clues,shots,near,photograph,tick,verdict,stations,TAPES}
 
 // Use the same world coordinates for drawing and for pointer input.
 function cameraX(s,w){return Math.round(Math.max(0,Math.min(s.x-w/2,900-w)))}

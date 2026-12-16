@@ -67,11 +67,29 @@ function panel(next,title,content,actions,back){
  dialog.querySelector('.sheet').scrollTop=0
 }
 function toast(msg,d=3){$('toast').textContent=msg;until=state.elapsed+d}
-function start(hard=false){
- audio();state=newCase(Math.random,hard);readout='';tune(330,494,660,880);play();hud();render(state,0);
- toast(hard?'Night Shift / 4 tapes, 6 photos, 75 seconds':mobile.matches?'Tap a tape to read. Tap the floor to move.':'Walk to a gold tape and press Read.',5)
+let storyMask=readWins();
+function caseTitle(){
+ return state.hard?'Night Shift':state.episode?.title||'Free play'
+}
+function tapeRow(){
+ return '<div class="tapeRow" aria-hidden="true">'+state.tapes.map(t=>'<i class="'+(t.solved?'found':'')+'">'+icon('tape')+'</i>').join('')+'</div>'
+}
+function start(hard=false,index=nextStory(storyMask)){
+ audio();state=hard?newCase(Math.random,true):broadcastCase(index);readout='';tune(330,494,660,880);play();hud();render(state,0);
+ toast(hard?'Night Shift / 4 tapes, 6 photos, 75 seconds':caseTitle()+' / '+(mobile.matches?'Tap a gold tape.':'Read a gold tape.'),4)
 }
 $('start').onclick=()=>start();
+function caseFiles(){
+ const options=broadcasts.map((story,i)=>[story.title,()=>start(false,i),i===nextStory(storyMask)?'primary':'']);
+ options.push(['Free play',()=>start(false,broadcasts.length),nextStory(storyMask)===broadcasts.length?'primary':'']);
+ panel('cases','Case files','<p>Stories solved '+solvedCount(storyMask)+' of '+broadcasts.length+'. Free play mixes the original tapes.</p>',options,help);
+ dialog.querySelectorAll('.stack button').forEach((b,i)=>{
+  if(i<broadcasts.length&&(storyMask&(1<<i))){
+   b.insertAdjacentHTML('afterbegin','<i aria-hidden="true">'+icon('tape')+'</i>');
+   b.setAttribute('aria-label',broadcasts[i].title+', solved')
+  }
+ })
+}
 function challenge(){
  panel('challenge','Night Shift','<p>You have <strong>75 seconds</strong>. Collect all four tapes and photograph all six ghosts. The phantoms move faster, and you’ll need to interpret the clues.</p><p>The clock still pauses while you read. One final guess decides the case.</p>',[['Start Night Shift',()=>start(true),'primary'],['Home Screen',home]],home)
 }
@@ -87,7 +105,7 @@ function help(){
  tip('tape','Find two tapes per floor. '+(touch?'Tap a tape to read it. Tap the lift doors or the blue center marker on the map to change floors.':'Press <strong>Enter</strong> at a tape or the center lift.')+' A wrong answer costs '+costs.wrong+' seconds.')+
  tip('camera',touch?'Tap a ghost to follow and photograph it, or tap <strong>Photo</strong> when white corners appear.':'When white corners frame a ghost, press <strong>F</strong> to capture it and stop its static.')+
  tip('book',(touch?'Tap the <strong>book</strong>':'Press <strong>C</strong>')+' to compare photos with the clues. Choose the ghost and its FM station. '+(state?.hard||state?.retries===0?'You get one guess.':'You get a second try with a hint.'))+
- '</ul><p>Reading pauses the clock. '+(touch?'Tap the house to quit.':'Press <strong>Esc</strong> for the pause menu.')+'</p>',[[state?'Resume':'Start Game',state?play:start,'primary'],...(!state?[['Night Shift',challenge]]:[])],state?pause:home)
+ '</ul><p>Reading pauses the clock. '+(touch?'Tap the house to quit.':'Press <strong>Esc</strong> for the pause menu.')+'</p>',[[state?'Resume':'Start Game',state?play:start,'primary'],...(!state?[['Case files',caseFiles],['Night Shift',challenge]]:[])],state?pause:home)
 }
 $('how').onclick=help;
 function confirmQuit(back=play){
@@ -100,7 +118,7 @@ $('quit').onclick=()=>confirmQuit();
 function pause(){
  if(!state)return;
  const bonus=!state.errors&&!state.misses&&!state.hits?'+300 available':'Lost';
- const status='<div class="statusLine"><h3>'+(state.hard?'Night Shift':'Standard')+'</h3><span class="pixel">'+$('time').textContent+'</span></div>';
+ const status='<div class="statusLine"><h3>'+caseTitle()+'</h3><span class="pixel">'+$('time').textContent+'</span></div>';
  const stats='<div class="caseStats"><span>Score <b>'+state.score+'</b></span><span>Clean case <b>'+bonus+'</b></span></div>';
  panel('pause','Paused',status+'<p>'+objective()+'</p>'+stats,[['Resume',play,'primary'],['How to play',help],[muted?'Enable sound':'Mute sound',()=>{sound();pause();dialog.querySelector(".sound").focus()},'sound'],['Quit to Home Screen',openQuit,'leave']],play)
 }
@@ -146,7 +164,7 @@ function read(){
  tone(135,.4);panel('retry','Signal lost','<p>That answer cost '+rules(state.hard).wrong+' seconds. Read the passage again for the detail you missed.</p>',[['Try again',read,'primary'],['Back to station',play]],play);return
  }
  tune(440,554,660,880);
- panel('clue','Clue recovered','<h3>Clues found '+clues(state)+'/4</h3><p><strong>'+n.hint+'</strong></p><p>'+objective()+'</p>',[['Continue',()=>{play();guide()},'primary'],['Casebook',book]],play)
+ panel('clue','Clue recovered',tapeRow()+'<h3>'+caseTitle()+' / '+clues(state)+' of 4</h3><p><strong>'+n.hint+'</strong></p><p>'+objective()+'</p>',[['Continue',()=>{play();guide()},'primary'],['Casebook',book]],play)
  },'answer');
  const span=document.createElement('span');span.textContent=j+1;b.prepend(span);stack.append(b)
  });
@@ -209,12 +227,18 @@ function finish(win,timeout=false){
   if(win&&total>best){best=total;localStorage.setItem(key,String(total))}
  }catch{best=win?total:0}
  if(win)tune(330,440,554,660,880,1108,1320);else tune(330,294,220,165);
- const actions=[['New case',()=>start(state.hard),'primary']];
+ const episode=broadcasts.indexOf(state.episode);
+ if(win&&episode>=0){
+  storyMask=storyMask|readWins()|(1<<episode);
+  try{localStorage.setItem('phantomSolvedStories',String(storyMask))}catch{}
+ }
+ const next=state.episode?(win?(nextStory(storyMask)<broadcasts.length?'Next case':'Free play'):'Retry case'):'New case';
+ const actions=[[next,()=>start(state.hard,win&&state.episode?nextStory(storyMask):episode),'primary']];
  if(!state.hard)actions.push(['Night Shift',challenge]);
  actions.push(['Quit to Home Screen',home]);
  const breakdown='<div class="breakdown"><span>Evidence <b>'+state.score+'</b></span><span>Time <b>+'+timeBonus+'</b></span><span>Clean case <b>+'+accuracyBonus+'</b></span></div>';
- const review=win?(accuracyBonus?'Perfect run. No misses, wrong answers or static hits.':'The midnight show is back on the air.'):timeout?'Time ran out before the broadcast.':'That guess missed the phantom.';
- panel('end',win?'Signal restored':timeout?'Midnight!':'Wrong signal','<div class="center result"><div><h3>'+g.name+' / '+state.station+' FM</h3><p>'+review+'</p></div></div>'+breakdown+'<p class="pixel">Score '+total+' / Best '+best+'</p><small class="record">'+[plural(state.errors,'wrong answer'),plural(state.misses,'missed shot'),plural(state.hits,'hit'),plural(state.dodges,'dodge')].map(str=>'<span>'+str+'</span>').join('')+'</small>',actions);
+ const review=win&&state.episode?state.episode.ending:win?(accuracyBonus?'Perfect run. No misses, wrong answers or static hits.':'The midnight show is back on the air.'):timeout?'Time ran out before the broadcast.':'That guess missed the phantom.';
+ panel('end',win&&state.episode?'Solved '+solvedCount(storyMask)+' of '+broadcasts.length:win?'Signal restored':timeout?'Midnight!':'Wrong signal','<div class="center result"><div><h3>'+g.name+' / '+state.station+' FM</h3><p>'+review+'</p></div></div>'+breakdown+'<p class="pixel">Score '+total+' / Best '+best+'</p><small class="record">'+[plural(state.errors,'wrong answer'),plural(state.misses,'missed shot'),plural(state.hits,'hit'),plural(state.dodges,'dodge')].map(str=>'<span>'+str+'</span>').join('')+'</small>',actions);
  dialog.querySelector('.center').prepend(portrait(g))
 }
 function hud(){

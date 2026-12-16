@@ -362,3 +362,10 @@ header,footer{padding-inline:max(12px,env(safe-area-inset-left)) max(12px,env(sa
 @media(max-width:440px){
  #bookBtn .casePrefix{display:none}
 }
+
+/* Four cassette slots follow the order of the casebook clues. */
+.tapeRow{display:flex;gap:10px;margin:0 0 14px}
+.tapeRow i{background:#071231;color:#647ca6;box-shadow:inset 0 0 0 2px #31497b;width:46px;height:34px;padding:4px 10px}
+.tapeRow i.found{color:#191332;background:#ffca46;box-shadow:inset 0 3px #fff090,inset 0 -4px #db751c}
+.tapeRow svg{width:100%;height:100%}
+@media(max-height:460px){.tapeRow{margin-bottom:8px}.tapeRow i{height:26px;padding:2px 8px;width:38px}}
