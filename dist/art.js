@@ -213,7 +213,7 @@ function render(s,t){
   }
  }
  footprints(c,s);boy(c,s,t);captureBurst(c,s);
- if(n==='lift')label(c,'USE LIFT',promptX(n,cam,w),74,ice,8);
+ if(n==='lift')label(c,s.deck?'TO STUDIO':'TO ARCHIVE',promptX(n,cam,w),74,ice,8);
  else if(n){
   const x=Math.round(promptX(n,cam,w));
   label(c,n.solved?'LOGGED':'READ TAPE',x+10,73,gold,8);
@@ -226,6 +226,13 @@ function render(s,t){
  for(const o of s.tapes)if(o.deck===s.deck&&!o.solved)box(c,gold,px(o.x)-3,206,6,5);
  for(const g of s.ghosts)if(g.deck===s.deck&&!g.photo)box(c,colors[g.index][0],px(g.x)-1,207,3,3);
  if(s.goal)box(c,ice,px(s.goal.ghost?.x??s.goal.x)-2,203,5,3);
- box(c,ice,px(lift)-2,204,4,9);box(c,'white',px(s.x)-2,205,4,7);box(c,'white',px(s.x)-4,204,8,2)
+ const mid=px(lift);
+ box(c,ice,mid-6,202,12,13);box(c,dark,mid-5,203,10,11);
+ const sign=s.deck?1:-1;
+ for(let i=0;i<4;i++)box(c,ice,mid-i,208+sign*(3-i),2*i+1,1);
+ box(c,ice,mid-1,s.deck?204:208,3,5);
+ const player=px(s.x);
+ if(Math.abs(player-mid)<7){box(c,'white',mid-6,216,12,2);return}
+ box(c,'white',player-2,205,4,7);box(c,'white',player-4,204,8,2)
 }
 logo();

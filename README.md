@@ -27,7 +27,7 @@ Four tapes, six ghosts, one haunted radio station. Photograph the ghosts, decode
 ## Touch controls
 
 - Tap the scene to walk or hold either side to keep moving. Tap the mini-map for longer walks.
-- Tap a tape or the lift to walk over and use it. Tap a ghost to follow it and take a photo in range.
+- Tap a tape to read it. Tap the lift doors or the blue arrow in the middle of the map to change floors. The Lift button also takes you there when the lift is visible or both tapes on the floor are solved and you are away from a tape. Tap a ghost to follow it and take a photo in range.
 - Swipe up to jump. The bottom bar also offers Jump, Read, Photo and the casebook.
 - Use Add to Home Screen in a supported mobile browser to launch the game in its own window.
 

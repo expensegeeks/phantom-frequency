@@ -246,3 +246,27 @@ test('Standard gives players six seconds to explore before any warning',()=>{
  assert(s.ghosts.every(g=>!g.warning));assert.equal(s.orbs.length,0);
  s.x=24;assert(!photograph(s,1));assert.equal(s.cool,1.1)
 });
+
+test('Lift doors and threshold take priority over a passing ghost',()=>{
+ const s=newCase(rand);s.x=450;s.ghosts[1].x=450;
+ for(const y of [43,74,ghostHeight(s,s.ghosts[1]),181])
+  assert.deepEqual(tapGoal(s,148,74,y),{kind:'read',x:450})
+});
+test('Map lift works both ways and ignores accidental double taps',()=>{
+ for(const width of [148,680,900]){
+  const s=newCase(rand);
+  for(const deck of [1,0]){
+   const goal=tapGoal(s,width,width/2+5,208);
+   assert.deepEqual(goal,{kind:'read',x:450});followTap(s,goal);
+   assert(ride(s));assert.equal(s.deck,deck);assert.equal(s.x,450);
+   assert(!ride(s));assert.equal(s.deck,deck);
+   for(let i=0;i<60;i++)tick(s,1/60,0)
+  }
+ }
+});
+test('Lift shortcut keeps tape interactions available',()=>{
+ const {liftAvailable}=require('./dist/logic'),s=newCase(rand);
+ assert(liftAvailable(s,680));assert(!liftAvailable(s,148));
+ s.tapes[0].solved=s.tapes[1].solved=true;
+ assert(liftAvailable(s,148));s.x=129;assert(!liftAvailable(s,680))
+});

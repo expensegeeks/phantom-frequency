@@ -84,7 +84,7 @@ function help(){
  const goal=state?.hard?'You have 75 seconds to solve four tapes and photograph all six ghosts.':'You have four minutes to identify the ghost behind the broadcast.';
  panel('help','How to play','<p>'+goal+'</p><ul class="tips">'+
  tip('right',move+' Each hit costs '+costs.hit+' seconds.')+
- tip('tape','Find two tapes per floor. '+(touch?'Tap a tape or the center lift to walk over and use it.':'Press <strong>Enter</strong> at a tape or the center lift.')+' A wrong answer costs '+costs.wrong+' seconds.')+
+ tip('tape','Find two tapes per floor. '+(touch?'Tap a tape to read it. Tap the lift doors or the blue center marker on the map to change floors.':'Press <strong>Enter</strong> at a tape or the center lift.')+' A wrong answer costs '+costs.wrong+' seconds.')+
  tip('camera',touch?'Tap a ghost to follow and photograph it, or tap <strong>Photo</strong> when white corners appear.':'When white corners frame a ghost, press <strong>F</strong> to capture it and stop its static.')+
  tip('book',(touch?'Tap the <strong>book</strong>':'Press <strong>C</strong>')+' to compare photos with the clues. Choose the ghost and its FM station. '+(state?.hard||state?.retries===0?'You get one guess.':'You get a second try with a hint.'))+
  '</ul><p>Reading pauses the clock. '+(touch?'Tap the house to quit.':'Press <strong>Esc</strong> for the pause menu.')+'</p>',[[state?'Resume':'Start Game',state?play:start,'primary'],...(!state?[['Night Shift',challenge]]:[])],state?pause:home)
@@ -124,7 +124,13 @@ function objective(){
 function read(){
  const n=near(state);
  if(n==='lift'){
- ride(state);tune(262,393,524);clearHeld();hud();toast(objective(),2.5);return
+ if(!ride(state))return;
+ clearHeld();hud();tune(262,393,524);
+ toast('Floor '+(state.deck+1)+' / '+decks[state.deck],2);return
+ }
+ if(!n&&liftAvailable(state,viewWidth())){
+  clearHeld();state.goal={kind:'read',x:lift};
+  toast('Going to the '+decks[1-state.deck],1.5);return
  }
  if(!n){toast('Move closer to a tape or the lift.');return}
  if(n.solved){book();return}
@@ -213,7 +219,7 @@ function finish(win,timeout=false){
 }
 function hud(){
  const s=state,n=near(s),t=Math.ceil(s.time);
- const update=[decks[s.deck],String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0'),clues(s)+'/4',shots(s)+'/6',n==='lift'?'Lift':n?.solved?'Log':'Read'];
+ const update=[decks[s.deck],String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0'),clues(s)+'/4',shots(s)+'/6',liftAvailable(s,viewWidth())?'Lift':n?.solved?'Log':'Read'];
  if(readout!==update.join()){
  ['place','time','nT','nG','read'].forEach((id,i)=>$(id).textContent=update[i]);$('clock').style.color=t<30?'#ff7884':'';readout=update.join()
  }
@@ -234,7 +240,7 @@ field.onpointerdown=e=>{
  const u=(e.clientX-rect.left)*w/rect.width,y=(e.clientY-rect.top)*220/rect.height;
  const goal=tapGoal(state,w,u,y);
  finger={id:e.pointerId,x:e.clientX,y:e.clientY,start:performance.now(),goal,
-  side:e.clientX<rect.left+rect.width/2?-1:1,holdable:y<199};
+  side:e.clientX<rect.left+rect.width/2?-1:1,holdable:y<199&&!(goal.kind==='read'&&goal.x===lift)};
 };
 field.onpointermove=e=>{
  if(!finger||finger.id!==e.pointerId)return;
@@ -249,7 +255,13 @@ field.onpointermove=e=>{
 };
 field.onpointerup=e=>{
  if(!finger||finger.id!==e.pointerId||mode!=='play')return;
- state.goal=finger.holding?null:finger.goal;finger=null;
+ const goal=finger.holding?null:finger.goal;finger=null;
+ if(goal?.kind==='read'&&goal.x===lift){
+  clearHeld();
+  if(near(state)==='lift'){read();return}
+  toast('Going to the '+decks[1-state.deck],1.5)
+ }
+ state.goal=goal;
 };
 field.onpointercancel=field.onlostpointercapture=e=>{
  if(finger?.id===e.pointerId)cancelRoute()
