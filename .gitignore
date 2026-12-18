@@ -12,3 +12,15 @@ coverage/
 .venv/
 __pycache__/
 *.pyc
+
+# Local configuration, tooling and verification output
+.dev.vars
+.dev.vars.*
+!.dev.vars.example
+.wrangler/
+.vercel/
+.sites-runtime/
+playwright-report/
+test-results/
+*.py[cod]
+*.log

@@ -1,6 +1,6 @@
 # Phantom Frequency
 
-[Play Phantom Frequency](https://arcade.smosky.chatgpt.site/)
+[Play Phantom Frequency](https://arcade.smosky.chatgpt.site/) · [Mosky Arcade](https://mosky.app/)
 
 Four tapes, six ghosts, one haunted radio station. Photograph the ghosts, decode the tapes and tune in to the right FM station before midnight.
 
@@ -46,7 +46,7 @@ In Standard, wrong tape answers cost 5 seconds and static hits cost 4. If your f
 Open [dist/index.html](dist/index.html) in a browser or serve the folder from the repository root.
 
 ```sh
-python3 -m http.server 8000 --directory dist
+python3 -m http.server 8000 --bind 127.0.0.1 --directory dist
 ```
 
 Visit [localhost:8000](http://localhost:8000/). The game runs without a build step or package install.
