@@ -50,6 +50,42 @@ const broadcasts=[
  ['The harbor signal','The captain keeps a card by the wheel. One bell means stop. Three bells mean the dock is clear. The crew heard three bells.','What did the signal mean?','The dock was clear','The boat had to stop','The radio was off'],
  ['The old beacon','The keeper polished a huge glass lens at the top of the tower. When he switched on the lamp, a bright beam swept across the sea.','Where was the keeper working?','A lighthouse','A railway tunnel','A post office'],
  ['Letters from home','Every envelope in the gray sack had the same return address. The letters came from the island school, and each one thanked the night crew for reading stories on the air.','Who sent the letters?','The island school','The harbor crew','The weather station']
+ ]},
+ {title:"The Rooftop Cat",ending:"A tiny paw hits the ON AIR switch. For the next ten minutes, the whole city listens to a cat purr.",tapes:[
+ ["Open mic", "Someone left a microphone on the roof. Between gusts of wind, the engineer heard a soft meow.", "What made the little cry?", "A cat", "A crow", "A dog"],
+ ["A trail in flour", "The baker found white paw prints on the fire escape. They went up past her window to the roof.", "Which way did the paws go?", "Up", "Down", "Into the bakery"],
+ ["A tin for two", "A note on the studio fridge says “Save the tuna for Pepper.” Someone drew whiskers under the name.", "What is the pet called?", "Pepper", "Tuna", "Whiskers"],
+ ["The warm spot", "It rained all night. A dry patch of orange fur lay under the only covered bench on the roof.", "What kept the fur dry?", "The covered bench", "The rain", "An open window"]
+ ]},
+ {title:"The Silent Band",ending:"The drummer taps four beats. The empty chairs fill with ghosts and the band plays its first gig in fifty years.",tapes:[
+ ["Dance hall", "A poster shows a band in silver suits. Under the photo it says “One night only at the Star Ballroom.”", "Where will the band play?", "Star Ballroom", "City Hall", "The pier"],
+ ["The count", "Before every tune the drummer clicks her sticks four times. Tonight you hear click, click, click, click.", "Who starts the tune?", "The drummer", "The singer", "The pianist"],
+ ["A missing pair", "The drummer left two wooden sticks behind. The cleaner put them in the red umbrella stand by the stage.", "Where are the sticks?", "In the red stand", "In a piano", "Under a chair"],
+ ["Sound check", "The band played a whole song, but the radio was silent. The sound engineer spotted the MUTE light glowing.", "Why was the radio silent?", "The sound was muted", "Nobody played", "The song was short"]
+ ]},
+ {title:"Snow in July",ending:"The summer snow melts into music. A little glass globe on the DJ’s desk holds the whole town inside.",tapes:[
+ ["The forecast", "The weather report promised sunshine. At noon, white flakes fell inside the studio and melted on the hot lamps.", "What fell inside?", "Snow", "Sand", "Leaves"],
+ ["Tiny streets", "Inside a round glass globe sat a tiny copy of our town. Even the cracked clock face was there.", "What did the globe contain?", "A tiny town", "A toy ship", "A goldfish"],
+ ["A little shake", "The DJ shook the globe and snow swirled around the tiny houses. He held it still and the flakes settled.", "What made the snow swirl?", "Shaking the globe", "Holding it still", "Turning on a fan"],
+ ["A cold clue", "The hallway was warm. The studio was icy. The kitchen was warmer still because the oven was on.", "Which room was coldest?", "The studio", "The kitchen", "The hallway"]
+ ]},
+ {title:"The Lost Reel",ending:"A beam lights up the old cinema. On screen, a little ghost in a bow tie takes a very big bow.",tapes:[
+ ["Ticket stub", "A torn ticket reads “Row B, seat 6.” The usher remembers a tiny guest who sat there every Saturday.", "Which row did the guest sit in?", "Row B", "Row A", "Row C"],
+ ["Silver can", "The projectionist kept cartoons in blue cans and comedies in silver cans. The missing reel came in a silver can.", "What kind of film was it?", "A comedy", "A cartoon", "A news report"],
+ ["The booth", "Light from a machine in the booth cast moving pictures onto a white screen. A reel spun above its lens.", "What was the machine?", "A projector", "A radio", "A typewriter"],
+ ["Opening night", "The star wore a bow tie so big it covered his chin. The audience laughed each time it spun around.", "What made the crowd laugh?", "A spinning bow tie", "A tall hat", "A squeaky shoe"]
+ ]},
+ {title:"Whale Radio",ending:"A low note rolls across the bay. A calf answers, and two tails slip beneath the waves together.",tapes:[
+ ["Deep listening", "The crew lowered a waterproof microphone over the side of their boat. A long, low song came up through the cable.", "Where was the microphone?", "Underwater", "On the mast", "In the cabin"],
+ ["A small shadow", "The captain saw a baby whale alone by the buoy. Her notebook says a baby whale is called a calf.", "What did the captain spot?", "A calf", "A seal", "A shark"],
+ ["Across the bay", "A whale sang beside the red buoy. A softer voice answered from the green buoy near the beach.", "Where did the softer call come from?", "The green buoy", "The red buoy", "The lighthouse"],
+ ["Tail prints", "A photo shows a white crescent on the mother’s tail. Only one whale in the bay has that little moon.", "Which mark identifies the mother?", "A white crescent", "Two black dots", "A red stripe"]
+ ]},
+ {title:"The First Signal",ending:"You play the station’s first recording. Every ghost joins the chorus, and a familiar voice whispers “Good morning, night crew.”",tapes:[
+ ["The first day", "The oldest tape has a date in faded ink. Below it someone wrote “Our first day on air. Please keep this tape forever.”", "What does the tape mark?", "Opening day", "A holiday", "The final show"],
+ ["A secret drawer", "A brass key was taped under the desk. It fit the little drawer marked ORIGINALS. Inside sat a single recording.", "Where was the key hidden?", "Under the desk", "In the drawer", "On the roof"],
+ ["Dawn chorus", "The host recorded the opening song just as the sun rose. Birds sang along outside the window.", "When was the song recorded?", "At sunrise", "At midnight", "At sunset"],
+ ["Signing off", "The founder always ended the show with four words. The tape crackles and a voice says “Good morning, night crew.”", "Who did the founder greet?", "The night crew", "The mail carrier", "The band"]
  ]}
 ];
 function nextStory(mask){

@@ -80,7 +80,7 @@ function start(hard=false,index=nextStory(storyMask)){
 }
 $('start').onclick=()=>start();
 function caseFiles(){
- const options=broadcasts.map((story,i)=>[story.title,()=>start(false,i),i===nextStory(storyMask)?'primary':'']);
+ const options=broadcasts.map((story,i)=>[(i+1)+". "+story.title,()=>start(false,i),i===nextStory(storyMask)?'primary':'']);
  options.push(['Free play',()=>start(false,broadcasts.length),nextStory(storyMask)===broadcasts.length?'primary':'']);
  panel('cases','Case files','<p>Stories solved '+solvedCount(storyMask)+' of '+broadcasts.length+'. Free play mixes the original tapes.</p>',options,help);
  dialog.querySelectorAll('.stack button').forEach((b,i)=>{
