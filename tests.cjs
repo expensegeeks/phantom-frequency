@@ -315,3 +315,18 @@ test('Progress survives reloads and blocked or malformed storage falls back safe
   global.localStorage={getItem(){throw Error('blocked')}};assert.equal(readWins(),0)
  }finally{if(previous===undefined)delete global.localStorage;else global.localStorage=previous}
 });
+test('Phone action routes all nine stories through both floors and back to the casebook',()=>{
+ const {guideAction}=require('./dist/logic');
+ for(let i=0;i<9;i++)for(let j=0;j<100;j++){
+  const s=broadcastCase(i,rand);
+  for(const t of s.tapes){
+   if(t.deck!==s.deck){assert.equal(guideAction(s).label,'Lift');s.x=450;assert(ride(s))}
+   assert.equal(guideAction(s).x,t.x);s.x=t.x;
+   assert.equal(guideAction(s).label,'Read');assert(answer(s,t,0))
+  }
+  const g=s.ghosts[s.target];
+  if(g.deck!==s.deck){assert.equal(guideAction(s).label,'Lift');s.elapsed++;s.x=450;assert(ride(s))}
+  assert.equal(guideAction(s).label,'Find');s.x=g.x;assert.equal(photograph(s),g);
+  assert.equal(guideAction(s).kind,'book')
+ }
+});

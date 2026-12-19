@@ -20,10 +20,12 @@ function music(){
 }
 function sound(){
  muted=!muted;
+ try{localStorage.setItem('phantomMuted',muted?'1':'0')}catch{}
  if(muted)ctx?.suspend();else{audio();tune(330,660)}
  $('audio').title=(muted?'Enable':'Mute')+' sound (M)';$('audio').innerHTML=icon(muted?'mute':'sound');$('audio').setAttribute('aria-label',muted?'Enable sound':'Mute sound');
 }
 $('audio').onclick=sound;
+try{if(localStorage.getItem('phantomMuted')==='1')sound()}catch{}
 async function full(){
  try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{panel('info','Full screen','<p>Full screen is unavailable in this browser. Open the game in a separate tab for more space.</p>',[['Back',home]])}
 }
@@ -37,10 +39,11 @@ function change(next){
  mode=next;clearHeld();
  if(dialog.open)dialog.close();
  $('home').hidden=$('tools').hidden=!!state;
- $('game').hidden=!state
+ $('game').hidden=!state;
+ document.body.classList.toggle('inCase',!!state)
 }
 function home(){
- state=null;change('home');nextNote=0;skyFrame=0;until=0;
+ state=null;updateCases();change('home');nextNote=0;skyFrame=0;until=0;
  $('toast').replaceChildren();dialog.replaceChildren();
  $('start').focus({preventScroll:true})
 }
@@ -76,13 +79,20 @@ function tapeRow(){
 }
 function start(hard=false,index=nextStory(storyMask)){
  audio();state=hard?newCase(Math.random,true):broadcastCase(index);readout='';tune(330,494,660,880);play();hud();render(state,0);
- toast(hard?'Night Shift / 4 tapes, 6 photos, 75 seconds':caseTitle()+' / '+(mobile.matches?'Tap a gold tape.':'Read a gold tape.'),4)
+ toast(hard?'Night Shift / 4 tapes, 6 photos, 75 seconds':caseTitle()+' / '+(mobile.matches?'Tap a gold tape or Find tape.':'Read a gold tape.'),4)
 }
 $('start').onclick=()=>start();
-function caseFiles(){
+const filesButton=btn('Cases',()=>caseFiles(home),'big');
+filesButton.id='caseList';
+$('how').before(filesButton);
+function updateCases(){
+ filesButton.textContent='Cases '+solvedCount(storyMask)+'/'+broadcasts.length
+}
+updateCases();
+function caseFiles(back=help){
  const options=broadcasts.map((story,i)=>[(i+1)+". "+story.title,()=>start(false,i),i===nextStory(storyMask)?'primary':'']);
  options.push(['Free play',()=>start(false,broadcasts.length),nextStory(storyMask)===broadcasts.length?'primary':'']);
- panel('cases','Case files','<p>Stories solved '+solvedCount(storyMask)+' of '+broadcasts.length+'. Free play mixes the original tapes.</p>',options,help);
+ panel('cases','Case files','<p>Stories solved '+solvedCount(storyMask)+' of '+broadcasts.length+'. Free play mixes the original tapes.</p>',options,back);
  dialog.querySelectorAll('.stack button').forEach((b,i)=>{
   if(i<broadcasts.length&&(storyMask&(1<<i))){
    b.insertAdjacentHTML('afterbegin','<i aria-hidden="true">'+icon('tape')+'</i>');
@@ -102,8 +112,8 @@ function help(){
  const goal=state?.hard?'You have 75 seconds to solve four tapes and photograph all six ghosts.':'You have four minutes to identify the ghost behind the broadcast.';
  panel('help','How to play','<p>'+goal+'</p><ul class="tips">'+
  tip('right',move+' Each hit costs '+costs.hit+' seconds.')+
- tip('tape','Find two tapes per floor. '+(touch?'Tap a tape to read it. Tap the lift doors or the blue center marker on the map to change floors.':'Press <strong>Enter</strong> at a tape or the center lift.')+' A wrong answer costs '+costs.wrong+' seconds.')+
- tip('camera',touch?'Tap a ghost to follow and photograph it, or tap <strong>Photo</strong> when white corners appear.':'When white corners frame a ghost, press <strong>F</strong> to capture it and stop its static.')+
+ tip('tape','Find two tapes per floor. '+(touch?'Tap a tape to read it. '+(state?.hard?'Tap the lift doors or the blue map arrow to change floors.':'Find tape walks you to the next one. Tap Lift to switch floors.'):'Press <strong>Enter</strong> at a tape or the center lift.')+' A wrong answer costs '+costs.wrong+' seconds.')+
+ tip('camera',touch?'Tap a ghost to photograph it. '+(state?.hard?'Tap Photo when white corners appear.':'Photo follows the nearest ghost. After four clues, Find takes you to the right section.'):'When white corners frame a ghost, press <strong>F</strong> to capture it and stop its static.')+
  tip('book',(touch?'Tap the <strong>book</strong>':'Press <strong>C</strong>')+' to compare photos with the clues. Choose the ghost and its FM station. '+(state?.hard||state?.retries===0?'You get one guess.':'You get a second try with a hint.'))+
  '</ul><p>Reading pauses the clock. '+(touch?'Tap the house to quit.':'Press <strong>Esc</strong> for the pause menu.')+'</p>',[[state?'Resume':'Start Game',state?play:start,'primary'],...(!state?[['Case files',caseFiles],['Night Shift',challenge]]:[])],state?pause:home)
 }
@@ -144,7 +154,7 @@ function read(){
  if(n==='lift'){
  if(!ride(state))return;
  clearHeld();hud();tune(262,393,524);
- toast('Floor '+(state.deck+1)+' / '+decks[state.deck],2);return
+ toast(decks[state.deck]+' / '+objective(),3);return
  }
  if(!n&&liftAvailable(state,viewWidth())){
   clearHeld();state.goal={kind:'read',x:lift};
@@ -173,6 +183,10 @@ function read(){
 function guide(){toast(objective(),3)}
 function snap(){
  if(state.cool>0)return;
+ if(mobile.matches&&!state.hard&&!targetInFrame(state)){
+  const ghost=state.ghosts.filter(g=>!g.photo&&g.deck===state.deck).sort((a,b)=>Math.abs(a.x-state.x)-Math.abs(b.x-state.x))[0];
+  if(ghost){state.goal={kind:'photo',ghost};toast('Following the nearest ghost',1.4);return}
+ }
  if(shots(state)===6){guide();return}
  if(state.ghosts.every(g=>g.deck!==state.deck||g.photo)){toast('No ghosts here. Take the center lift.');return}
  const g=photograph(state);
@@ -243,7 +257,7 @@ function finish(win,timeout=false){
 }
 function hud(){
  const s=state,n=near(s),t=Math.ceil(s.time);
- const update=[decks[s.deck],String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0'),clues(s)+'/4',shots(s)+'/6',liftAvailable(s,viewWidth())?'Lift':n?.solved?'Log':'Read'];
+ const update=[decks[s.deck],String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0'),clues(s)+'/4',shots(s)+'/6',mobile.matches&&!s.hard?guideAction(s).label:liftAvailable(s,viewWidth())?'Lift':n?.solved?'Log':'Read'];
  if(readout!==update.join()){
  ['place','time','nT','nG','read'].forEach((id,i)=>$(id).textContent=update[i]);$('clock').style.color=t<30?'#ff7884':'';readout=update.join()
  }
@@ -264,7 +278,7 @@ field.onpointerdown=e=>{
  const u=(e.clientX-rect.left)*w/rect.width,y=(e.clientY-rect.top)*220/rect.height;
  const goal=tapGoal(state,w,u,y);
  finger={id:e.pointerId,x:e.clientX,y:e.clientY,start:performance.now(),goal,
-  side:e.clientX<rect.left+rect.width/2?-1:1,holdable:y<199&&!(goal.kind==='read'&&goal.x===lift)};
+  side:e.clientX<rect.left+rect.width/2?-1:1,holdable:y<199&&goal.kind==='walk'};
 };
 field.onpointermove=e=>{
  if(!finger||finger.id!==e.pointerId)return;
@@ -299,14 +313,24 @@ function arrive(){
   state.goal=null;snap()
  }else{
   state.goal=null;
-  if(goal.kind==='read')read()
+  if(goal.kind==='read')read();
+  else if(goal.guided)toast('Tap a ghost or press Photo.',3)
  }
 }
 function act(a){
  if(mode!=='play')return;audio();
  if(a!=='jump')cancelRoute();
  if(a==='jump'&&jump(state)){tone(400);tone(600,.07,.055)}
- if(a==='snap')snap();if(a==='read')read();if(a==='book')book()
+ if(a==='snap')snap();
+ if(a==='read'){
+  if(!mobile.matches||state.hard||keys.Enter==='read')return read();
+  const goal=guideAction(state);
+  if(goal.kind==='book')return book();
+  if(goal.label==='Read'||(goal.x===lift&&near(state)==='lift'))return read();
+  state.goal=goal;
+  toast(goal.x===lift?'Going to the '+decks[1-state.deck]:goal.kind==='walk'?'Tap the ghost to take a photo.':'Walking to the tape',1.6)
+ }
+ if(a==='book')book()
 }
 document.addEventListener('keydown',e=>{
  if(e.ctrlKey||e.altKey||e.metaKey)return;
@@ -341,7 +365,8 @@ document.addEventListener('keydown',e=>{
   e.preventDefault();
   const down=e.code==='ArrowDown'||e.code==='KeyS';
   const focus=document.activeElement;
-  const next=focus===$('start')?$('how'):focus===$('how')?$('start'):down?$('start'):$('how');
+  const list=[$('start'),filesButton,$('how')],i=list.indexOf(focus);
+  const next=list[i<0?(down?0:2):(i+(down?1:2))%3];
   if(!e.repeat)next.focus({preventScroll:true});
   return
  }

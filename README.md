@@ -8,7 +8,7 @@ Four tapes, six ghosts, one haunted radio station. Photograph the ghosts, decode
 
 ## Play
 
-Start Game opens the first unsolved story. Play nine cases in any order, from The Last Train to The First Signal. Each has four unique tapes and its own ending. Completed stories are saved on this browser. Choose **How to Play → Case files** to replay a story or jump straight to Free play with the original randomized tapes.
+Start Game opens the first unsolved story. Play nine cases in any order, from The Last Train to The First Signal. Each has four unique tapes and its own ending. Completed stories are saved on this browser. Choose **Cases** on the home screen to replay a story or jump straight to Free play with the original randomized tapes.
 
 **Standard** gives you four minutes to solve the four tapes, photograph the matching ghost and identify its station. **Night Shift** gives you 75 seconds to decode indirect clues, photograph all six ghosts and solve the dial puzzle. Choose Night Shift from How to Play or after a Standard case.
 
@@ -29,8 +29,9 @@ Start Game opens the first unsolved story. Play nine cases in any order, from Th
 ## Touch controls
 
 - Tap the scene to walk or hold either side to keep moving. Tap the mini-map for longer walks.
-- Tap a tape to read it. Tap the lift doors or the blue arrow in the middle of the map to change floors. The Lift button also takes you there when the lift is visible or both tapes on the floor are solved and you are away from a tape. Tap a ghost to follow it and take a photo in range.
-- Swipe up to jump. The bottom bar also offers Jump, Read, Photo and the casebook.
+- Tap a tape or use **Find tape** to walk to it. When both tapes on a floor are solved, tap **Lift**. The lift doors and blue map arrow work at any time.
+- Tap a ghost or use **Photo** to follow the nearest one. After four clues, **Find** takes you to the correct section. Open **Book** to compare evidence and select a frequency.
+- Swipe up or tap **Jump** to dodge static. Night Shift keeps manual camera timing and navigation.
 - Use Add to Home Screen in a supported mobile browser to launch the game in its own window.
 
 To leave a case, select the house icon or choose **Quit to Home Screen** from the pause menu. Quitting clears your clues and photos. The browser saves your best score for each mode.

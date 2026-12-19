@@ -276,3 +276,13 @@ function approach(s,goal){
  return Math.abs(goal.x-s.x)<=1?0:Math.sign(goal.x-s.x)
 }
 if(typeof module!=='undefined')Object.assign(module.exports,{tapGoal,approach,cameraX,ghostHeight,liftAvailable});
+
+// Keep the thumb action useful even when its destination is off screen.
+function guideAction(s){
+ const next=s.tapes.find(t=>t.deck===s.deck&&!t.solved);
+ if(next)return {label:near(s)===next?'Read':'Find tape',kind:'read',x:next.x};
+ const ghost=s.ghosts[s.target];
+ if(!ready(s)||(!ghost.photo&&ghost.deck!==s.deck))return {label:'Lift',kind:'read',x:lift};
+ return ghost.photo?{label:'Clues',kind:'book'}:{label:'Find',kind:'walk',guided:true,x:[180,455,740][ghost.index%3]};
+}
+if(typeof module!=='undefined')module.exports.guideAction=guideAction;

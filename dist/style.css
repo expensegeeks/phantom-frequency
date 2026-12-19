@@ -373,3 +373,31 @@ header,footer{padding-inline:max(12px,env(safe-area-inset-left)) max(12px,env(sa
 [data-view=cases] .sheet .stack{grid-template-columns:repeat(auto-fit,minmax(min(135px,100%),1fr));gap:13px}
 [data-view=cases] .sheet .stack button{font-size:14px;line-height:1.35;white-space:normal;gap:6px;min-height:52px;padding:9px 6px 12px;overflow-wrap:anywhere}
 [data-view=cases] .stack button i{flex:none}
+
+.inCase #mosky-return{display:none!important}
+.choices{grid-template-columns:1fr 1fr;width:clamp(260px,28vw,365px);max-width:92%;column-gap:12px}
+#start{grid-column:1/-1}
+.choices :is(#caseList,#how){font-size:clamp(13px,1.1vw,17px);height:clamp(44px,6.6vh,62px);letter-spacing:0}
+#how i{display:none}
+[data-view=cases] .sheet .stack{grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}
+[data-view=cases] .stack button i{width:14px}
+@media(max-width:370px){
+ [data-view=cases] .sheet .stack button{font-size:12px;letter-spacing:0;padding:6px 3px 9px}
+ [data-view=cases] .sheet{padding:11px}
+}
+@media(orientation:landscape) and (max-height:540px){
+ [data-view=cases]{width:min(94vw,750px)}
+ [data-view=cases] .sheet .stack{grid-template-columns:repeat(5,minmax(0,1fr))}
+ [data-view=cases] .sheet .stack button{font-size:12px;padding:5px 3px 8px;letter-spacing:0}
+}
+@media(max-width:440px){#read{font-size:12px;letter-spacing:0}}
+@media(pointer:coarse),(max-height:540px),(max-width:760px){
+ #start,.sheet .stack button,.sheet .radios button,#tools .square{min-height:44px}
+ #tools .square{min-width:44px}
+ .sheet .stack button.answer{line-height:1.35}
+ #read{overflow-wrap:normal}
+}
+@media(max-height:540px) and (orientation:landscape){
+ .choices{min-width:min(245px,78vw);gap:11px}
+ .choices :is(#caseList,#how){font-size:12px}
+}
