@@ -1,6 +1,6 @@
 # Phantom Frequency
 
-[Play Phantom Frequency](https://arcade.smosky.chatgpt.site/) · [Mosky Arcade](https://mosky.app/)
+[Play Phantom Frequency](https://mosky.app/?play=phantom-frequency) · [Mosky Arcade](https://mosky.app/)
 
 Four tapes, six ghosts, one haunted radio station. Photograph the ghosts, decode the tapes and tune in to the right FM station before midnight.
 
