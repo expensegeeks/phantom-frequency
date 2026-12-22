@@ -401,3 +401,7 @@ header,footer{padding-inline:max(12px,env(safe-area-inset-left)) max(12px,env(sa
  .choices{min-width:min(245px,78vw);gap:11px}
  .choices :is(#caseList,#how){font-size:12px}
 }
+
+/* Keep the objective legible without a new panel or another click. */
+#toast[data-objective]{font-size:clamp(12px,1.05vw,16px);padding:6px 12px;box-shadow:0 0 0 1px #5b82bc;background:#050b2bd9;color:#fff6dc}
+@media(max-width:760px),(max-height:540px){#toast[data-objective]{font-size:11px;line-height:1.35;padding:4px 7px}}

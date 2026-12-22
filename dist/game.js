@@ -69,7 +69,7 @@ function panel(next,title,content,actions,back){
  const first=stack.querySelector('button');if(first)first.focus({preventScroll:true});
  dialog.querySelector('.sheet').scrollTop=0
 }
-function toast(msg,d=3){$('toast').textContent=msg;until=state.elapsed+d}
+function toast(msg,d=3){const el=$('toast');delete el.dataset.objective;el.textContent=msg;until=state.elapsed+d}
 let storyMask=readWins();
 function caseTitle(){
  return state.hard?'Night Shift':state.episode?.title||'Free play'
@@ -109,7 +109,7 @@ function help(){
  const touch=mobile.matches;
  const move=touch?'Tap to walk, hold either side to keep moving, or tap the map to travel. Swipe up or tap <strong>Jump</strong> to dodge pink static.':'Hold <strong>W</strong> to walk. Steer with <strong>A / D</strong> or <strong>← / →</strong>. Press <strong>Space</strong> to jump over pink static.';
  const costs=rules(state?.hard);
- const goal=state?.hard?'You have 75 seconds to solve four tapes and photograph all six ghosts.':'You have four minutes to identify the ghost behind the broadcast.';
+ const goal=state?.hard?'You have 75 seconds to solve four tapes and photograph all six ghosts.':'You have four minutes to solve 4 tapes and photograph the ghost that matches the clues. Extra photos earn bonus points.';
  panel('help','How to play','<p>'+goal+'</p><ul class="tips">'+
  tip('right',move+' Each hit costs '+costs.hit+' seconds.')+
  tip('tape','Find two tapes per floor. '+(touch?'Tap a tape to read it. '+(state?.hard?'Tap the lift doors or the blue map arrow to change floors.':'Find tape walks you to the next one. Tap Lift to switch floors.'):'Press <strong>Enter</strong> at a tape or the center lift.')+' A wrong answer costs '+costs.wrong+' seconds.')+
@@ -145,9 +145,9 @@ function objective(){
   return !g?'Use the lift to find more ghosts.':'Photograph the ghost in the '+['west','center','east'][g.index%3]+' section.'
  }
  const target=state.ghosts[state.target];
- if(target.photo)return 'Open the casebook and match your photos to the clues.';
+ if(target.photo)return 'Open the casebook to match the ghost and FM station.';
  if(target.deck!==state.deck)return 'Take the lift to the '+decks[target.deck]+' for the missing photo.';
- return 'Look for the matching ghost in the '+['west','center','east'][target.index%3]+' section.'
+ return 'Photograph the matching ghost in the '+['west','center','east'][target.index%3]+' section.'
 }
 function read(){
  const n=near(state);
@@ -257,9 +257,9 @@ function finish(win,timeout=false){
 }
 function hud(){
  const s=state,n=near(s),t=Math.ceil(s.time);
- const update=[decks[s.deck],String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0'),clues(s)+'/4',shots(s)+'/6',mobile.matches&&!s.hard?guideAction(s).label:liftAvailable(s,viewWidth())?'Lift':n?.solved?'Log':'Read'];
+ const update=[decks[s.deck],String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0'),clues(s)+'/4',s.hard?shots(s)+'/6':String(shots(s)),mobile.matches&&!s.hard?guideAction(s).label:liftAvailable(s,viewWidth())?'Lift':n?.solved?'Log':'Read'];
  if(readout!==update.join()){
- ['place','time','nT','nG','read'].forEach((id,i)=>$(id).textContent=update[i]);$('clock').style.color=t<30?'#ff7884':'';readout=update.join()
+ ['place','time','nT','nG','read'].forEach((id,i)=>$(id).textContent=update[i]);$('clock').style.color=t<30?'#ff7884':'';const photoLabel=s.hard?'Ghost photos: '+shots(s)+' of 6 required':'Ghost photos: '+shots(s)+' captured (matching ghost required)';$('nG').parentElement.title=photoLabel;$('nG').parentElement.setAttribute('aria-label',photoLabel);readout=update.join()
  }
  $('reload').style.width=(s.cool/s.charge*100)+'%';
  $('snap').classList.toggle('locked',!!targetInFrame(s));
@@ -267,7 +267,10 @@ function hud(){
  if($('snapText').textContent!==(s.cool>0?'Wait':'Photo'))$('snapText').textContent=s.cool>0?'Wait':'Photo';
  $('bookBtn').classList.toggle('locked',completion(s)&&shots(s)>0);
  $('inspect').classList.toggle('locked',!!n&&!n.solved);
- if(s.elapsed>=until&&$('toast').textContent)$('toast').textContent=''
+ if(s.elapsed>=until){
+  const el=$('toast'),next=objective();
+  if(el.textContent!==next||!el.hasAttribute('data-objective')){el.textContent=next;el.dataset.objective='true'}
+ }
 }
 // Resolve taps against the scene at press time, before the camera scrolls.
 const field=$('field');
